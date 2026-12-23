@@ -22,3 +22,16 @@ Comment multi line
 
 (source_file
   (comment))
+
+==================
+Comment nested
+==================
+
+(* outer (* inner *) still outer *)
+a
+
+---
+
+(source_file
+  (comment)
+  (user_symbol))

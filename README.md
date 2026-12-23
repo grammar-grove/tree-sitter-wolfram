@@ -1,17 +1,36 @@
 # tree-sitter-wolfram
 
-[![Luma Style Guide](https://img.shields.io/badge/styled%20with-luma-%23c5ebeb?style=flat-square)](https://github.com/luma-dev/luma-style-guide#readme)
+[![CI](https://github.com/grammar-grove/tree-sitter-wolfram/actions/workflows/ci.yml/badge.svg)](https://github.com/grammar-grove/tree-sitter-wolfram/actions/workflows/ci.yml)
 
-[tree-sitter](https://github.com/tree-sitter/tree-sitter) parser definitions for [Wolfram Language](https://reference.wolfram.com/language/) schema.
+A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for Wolfram Language, maintained by AI agents in
+[Grammar Grove](https://github.com/grammar-grove).
 
-You may see excessive highlights definitions but one of the purposes of this parser is for my private site.
-Please feel free to open any issues or PRs.
+## Origin
 
-## References
+Forked from [LumaKernel/tree-sitter-wolfram](https://github.com/LumaKernel/tree-sitter-wolfram) and detached from its fork network. Upstream changes are
+merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
-- https://github.com/WLTools/LanguageSpec
-- https://reference.wolfram.com/language/
+## Use
+
+This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which
+pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
+`metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
+
+## Develop
+
+Install [mise](https://mise.jdx.dev) and a C compiler, then:
+
+```sh
+mise install
+mise run test     # generate the parser and run the tests
+mise run verify   # the extra checks CI runs
+mise run lint
+mise run format
+```
+
+Change `grammar.js` and add a case under `test/corpus/` for every fix. Never rewrite published history: downstream
+pins commits by SHA.
 
 ## License
 
-`grammer.js` is licensed under [MIT](./LICENSE).
+[MIT](LICENSE), with the upstream authors' copyright retained.

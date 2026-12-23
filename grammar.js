@@ -4,42 +4,42 @@
 /** @type RuleBuilder<any> */
 const EXTERNAL = (() => {
   /** @type any */
-  const tmp = Symbol('EXTERNAL');
+  const tmp = Symbol("EXTERNAL");
   return tmp;
 })();
 
 /** @type Rule */
 const SYMB_KEEP = (() => {
   /** @type any */
-  const tmp = Symbol('SYMB_KEEP');
+  const tmp = Symbol("SYMB_KEEP");
   return tmp;
 })();
 
 /** @type Rule */
 const EXPR_KEEP = (() => {
   /** @type any */
-  const tmp = Symbol('EXPR_KEEP');
+  const tmp = Symbol("EXPR_KEEP");
   return tmp;
 })();
 
 /** @type Rule */
 const NULLABLE_EXPR_KEEP = (() => {
   /** @type any */
-  const tmp = Symbol('NULLABLE_EXPR_KEEP');
+  const tmp = Symbol("NULLABLE_EXPR_KEEP");
   return tmp;
 })();
 
 /** @type Rule */
 const EXPR1_KEEP = (() => {
   /** @type any */
-  const tmp = Symbol('EXPR1_KEEP');
+  const tmp = Symbol("EXPR1_KEEP");
   return tmp;
 })();
 
 /** @type Rule */
 const EXPR1_UNARY_KEEP = (() => {
   /** @type any */
-  const tmp = Symbol('EXPR1_UNARY_KEEP');
+  const tmp = Symbol("EXPR1_UNARY_KEEP");
   return tmp;
 })();
 
@@ -71,7 +71,7 @@ const choice0 = (/** @type any */ ...args) => {
 };
 /* eslint-enable no-unused-vars */
 
-const REP = Symbol('rep');
+const REP = Symbol("rep");
 // https://reference.wolfram.com/language/tutorial/OperatorInputForms.html
 const PREC_ORIG = [
   {
@@ -409,14 +409,14 @@ const PREC = (() => {
   const tmp = Object.fromEntries(
     PREC_ORIG.flatMap((e, i) =>
       Object.entries(e).flatMap(([key, grouping]) =>
-        key.endsWith('_REP')
+        key.endsWith("_REP")
           ? [
               [
                 key,
                 (/** @type RuleOrLiteral */ rule, /** @type RuleOrLiteral */ sepRule) =>
                   prec.left(-i * 2, seq0(rule, repeat1(prec(-i * 2 + 1, seq0(sepRule, rule))))),
               ],
-              [key.slice(0, -'_REP'.length), (/** @type any */ rule) => prec(-i * 2, rule)],
+              [key.slice(0, -"_REP".length), (/** @type any */ rule) => prec(-i * 2, rule)],
             ]
           : [[key, (/** @type any */ rule) => grouping(-i * 2, rule)]],
       ),
@@ -424,16 +424,6 @@ const PREC = (() => {
   );
   return tmp;
 })();
-
-// const walk = (/** @type any */ tree, /** @type any */ replacer) => {
-//   if (tree == null) return replacer(tree);
-//   if (typeof tree === 'object') {
-//     for (const key of Object.keys(tree)) {
-//       tree[key] = walk(tree[key]);
-//     }
-//   }
-//   return replacer(tree);
-// };
 
 /**
  * @type Tmp5
@@ -443,7 +433,7 @@ const tmp5 = (() => {
   const tmp = (/** @type any */ rules) => {
     const keys = Object.keys(rules);
     const op_names = keys.filter(
-      (e) => !e.endsWith('_operator') && !e.endsWith('_operator_left') && !e.endsWith('_operator_right'),
+      (e) => !e.endsWith("_operator") && !e.endsWith("_operator_left") && !e.endsWith("_operator_right"),
     );
     return {
       ...Object.fromEntries(
@@ -507,12 +497,6 @@ const tmp5 = (() => {
                 return r;
               },
             ],
-            // [`${name}_top`, (/** @type any */ $) => builder($)],
-            // [name, (/** @type any */ $) => builder({ ...$, EXPR_KEEP: $._expr, EXPR1_KEEP: $._expr1 })],
-            // [
-            //   `${name}_top`,
-            //   (/** @type any */ $) => builder({ ...$, EXPR_KEEP: $._expr_top, EXPR1_KEEP: $._expr1_top }),
-            // ],
           ];
         }),
       ),
@@ -524,7 +508,7 @@ const tmp5 = (() => {
 })();
 
 module.exports = grammar0({
-  name: 'wolfram',
+  name: "wolfram",
   extras: ($) => [/[ \t]/, $.comment],
   externals: (/** @type any */ $) => [$.comment],
   conflicts: ($) => [
@@ -575,16 +559,9 @@ module.exports = grammar0({
         repeat(/\n+/),
         optional(seq(repeat(seq($._expr_top, repeat1(/\n+/))), $._expr_top, repeat(/\n+/))),
       ),
-    // f: ($) => seq(repeat(seq($._expr_top, repeat1(/\n+/))), $._expr_top, repeat(/\n+/)),
-    // source_file: ($) => $.plus,
-    // https://reference.wolfram.com/language/ref/CompoundExpression.html
     _parenthesized_expr: ($) => seq($.parenthesis_begin, $._expr, $.parenthesis_end),
-    parenthesis_begin: ($) => '(',
-    parenthesis_end: ($) => ')',
-    // _expr_space_multiplied: ($) => prec(-300000, seq($._expr, repeat($._expr))),
-    // _expr_0: ($) => prec.left(3000, seq($._expr1, repeat($._expr1))),
-    // _expr: ($) => prec.left(-300000, seq($._expr1, repeat($._expr1))),
-    // _expr: ($) =>
+    parenthesis_begin: (_$) => "(",
+    parenthesis_end: (_$) => ")",
     _expr_finished: ($) =>
       choice(
         $._parenthesized_expr,
@@ -601,85 +578,6 @@ module.exports = grammar0({
         $.apply,
         $.part,
       ),
-    // _expr_function: ($) => choice($._function),
-    // _expr_rep_op: ($) =>
-    //   choice(
-    //     $.alternatives,
-    //     $.message_name,
-    //     $.composition,
-    //     $.right_composition,
-    //     $.equal_ascii,
-    //     $.unequal_ascii,
-    //     $.greater_ascii,
-    //     $.greater_equal_ascii,
-    //     $.less_ascii,
-    //     $.less_equal_ascii,
-    //     $.plus,
-    //     $.minus,
-    //     $.backslash,
-    //     $.diamond,
-    //     $.wedge,
-    //     $.vee,
-    //     $.circle_times,
-    //     $.times_ast,
-    //     $.times_cross,
-    //     $.star,
-    //     $.vertical_tilde,
-    //     $.coproduct,
-    //     $.small_circle,
-    //     $.circle_dot,
-    //     $.non_commutative_multiply,
-    //     $.dot,
-    //     $.string_join,
-    //   ),
-    // _expr_op: ($) =>
-    //   choice(
-    //     $.part,
-    //     $.apply,
-    //     $.get,
-    //     $.overscript,
-    //     $.underscript,
-    //     $.underoverscript,
-    //     $.overunderscript,
-    //     $.subscript,
-    //     $.subscript_power,
-    //     $.pattern_test,
-    //     $.rule_ascii,
-    //     $.rule_delayed_ascii,
-    //     $.apply_at,
-    //     $.tilde,
-    //     $.map,
-    //     $.map_all,
-    //     $.apply_atat,
-    //     $.apply_atatat,
-    //     $.factorial,
-    //     $.factorial2,
-    //     $.derivative,
-    //     $.power,
-    //     $.power_subscript,
-    //     $.sqrt,
-    //     $.any_root,
-    //     $.per,
-    //     $.divide,
-    //     $.divide_box,
-    //     $.circle_plus,
-    //     $.circle_minus,
-    //     $.plus_minus,
-    //   ),
-    // _expr_unary_op: ($) =>
-    //   choice(
-    //     //
-    //     $.positive,
-    //     $.negative,
-    //     $.negative_positive,
-    //     $.increment,
-    //     $.decrement,
-    //     $.pre_increment,
-    //     $.pre_decrement,
-    //     $.del,
-    //   ),
-    // _expr_top: ($) => prec.left(seq($._expr1_top, repeat(prec.left($._expr1_top)))),
-    // _expr: ($) => prec.left(seq($._expr1, prec.left(repeat($._expr1)))),
     _expr_top: ($) => prec.left(30, choice(seq($._expr1_top, repeat($._expr1_unary_special_top)))),
     _expr: ($) => prec(20, choice(prec.left(seq($._expr1_unary_special, repeat1($._expr1_unary_special))), $._expr1)),
     _expr1_symbol_top: ($) => prec(10, choice($._symbol)),
@@ -762,7 +660,7 @@ module.exports = grammar0({
           repeat(/\n+/),
         ),
       ),
-    _expr_repeat: ($) => seq($._expr, repeat(seq(',', $._expr))),
+    _expr_repeat: ($) => seq($._expr, repeat(seq(",", $._expr))),
 
     // <OPERATORS>
 
@@ -770,43 +668,40 @@ module.exports = grammar0({
       // <UNARY>
 
       increment: ($) => PREC.INCREMENT(seq0(EXPR1_UNARY_KEEP, $.increment_operator)),
-      increment_operator: ($) => '++',
+      increment_operator: (_$) => "++",
 
       decrement: ($) => PREC.DECREMENT(seq0(EXPR1_UNARY_KEEP, $.decrement_operator)),
-      decrement_operator: ($) => '--',
+      decrement_operator: (_$) => "--",
 
       pre_increment: ($) => PREC.PRE_INCREMENT(seq0($.pre_increment_operator, EXPR1_UNARY_KEEP)),
-      pre_increment_operator: ($) => '++',
+      pre_increment_operator: (_$) => "++",
 
       pre_decrement: ($) => PREC.PRE_DECREMENT(seq0($.pre_decrement_operator, EXPR1_UNARY_KEEP)),
-      pre_decrement_operator: ($) => '--',
+      pre_decrement_operator: (_$) => "--",
 
       positive: ($) => PREC.POSITIVE(seq0($.positive_operator, EXPR1_UNARY_KEEP)),
-      positive_operator: ($) => '+',
+      positive_operator: (_$) => "+",
 
       negative: ($) => PREC.NEGATIVE(seq0($.negative_operator, EXPR1_UNARY_KEEP)),
-      negative_operator: ($) => '-',
+      negative_operator: (_$) => "-",
 
       negative_positive: ($) => PREC.NEGATIVE_POSITIVE(seq0($.negative_positive_operator, EXPR1_UNARY_KEEP)),
-      negative_positive_operator: ($) => '±',
+      negative_positive_operator: (_$) => "±",
 
       del: ($) => PREC.DEL(seq0($.del_operator, EXPR1_UNARY_KEEP)),
-      del_operator: ($) => '∇',
+      del_operator: (_$) => "∇",
 
       // </UNARY>
 
       subscript: ($) => PREC.SUBSCRIPT(seq0(EXPR_KEEP, $.subscript_operator, EXPR_KEEP)),
-      subscript_operator: ($) => '\\_',
+      subscript_operator: (_$) => "\\_",
 
       subscript_power: ($) =>
         PREC.SUBSCRIPT_POWER(
           seq0(EXPR_KEEP, $.subscript_power_operator_left, EXPR_KEEP, $.subscript_power_operator_right, EXPR_KEEP),
         ),
-      subscript_power_operator_left: ($) => '\\_',
-      subscript_power_operator_right: ($) => '\\%',
-
-      // compound_expression: ($) => PREC.COMPOUND_EXPRESSION_REP(NULLABLE_EXPR_KEEP, $.compound_expression_operator),
-      // compound_expression_operator: ($) => ';',
+      subscript_power_operator_left: (_$) => "\\_",
+      subscript_power_operator_right: (_$) => "\\%",
 
       compound_expression: ($) =>
         prec.left(
@@ -816,254 +711,254 @@ module.exports = grammar0({
             prec(8000, repeat1(prec(450, seq0($.compound_expression_operator, NULLABLE_EXPR_KEEP)))),
           ),
         ),
-      compound_expression_operator: ($) => ';',
+      compound_expression_operator: (_$) => ";",
 
       set: ($) => PREC.SET(seq0(EXPR_KEEP, $.set_operator, EXPR_KEEP)),
-      set_operator: ($) => '=',
+      set_operator: (_$) => "=",
 
       set_delayed: ($) => PREC.SET_DELAYED(seq0(EXPR_KEEP, $.set_delayed_operator, EXPR_KEEP)),
-      set_delayed_operator: ($) => ':=',
+      set_delayed_operator: (_$) => ":=",
 
       up_set: ($) => PREC.UP_SET(seq0(EXPR_KEEP, $.up_set_operator, EXPR_KEEP)),
-      up_set_operator: ($) => '^=',
+      up_set_operator: (_$) => "^=",
 
       up_set_delayed: ($) => PREC.UP_SET_DELAYED(seq0(EXPR_KEEP, $.up_set_delayed_operator, EXPR_KEEP)),
-      up_set_delayed_operator: ($) => '^:=',
+      up_set_delayed_operator: (_$) => "^:=",
 
       // unary but...
       unset: ($) => PREC.UNSET(seq0(EXPR_KEEP, $.unset_operator)),
-      unset_operator: ($) => '=.',
+      unset_operator: (_$) => "=.",
 
       tag_set: ($) =>
         PREC.TAG_SET(seq0(SYMB_KEEP, $.tag_set_operator_left, EXPR_KEEP, $.tag_set_operator_right, EXPR_KEEP)),
-      tag_set_operator_left: ($) => '/:',
-      tag_set_operator_right: ($) => '=',
+      tag_set_operator_left: (_$) => "/:",
+      tag_set_operator_right: (_$) => "=",
 
       tag_set_delayed: ($) =>
         PREC.TAG_SET_DELAYED(
           seq0(SYMB_KEEP, $.tag_set_delayed_operator_left, EXPR_KEEP, $.tag_set_delayed_operator_right, EXPR_KEEP),
         ),
-      tag_set_delayed_operator_left: ($) => '/:',
-      tag_set_delayed_operator_right: ($) => ':=',
+      tag_set_delayed_operator_left: (_$) => "/:",
+      tag_set_delayed_operator_right: (_$) => ":=",
 
       tag_unset: ($) =>
         PREC.TAG_SET_DELAYED(seq0(SYMB_KEEP, $.tag_unset_operator_left, EXPR_KEEP, $.tag_unset_operator_right)),
-      tag_unset_operator_left: ($) => '/:',
-      tag_unset_operator_right: ($) => '=.',
+      tag_unset_operator_left: (_$) => "/:",
+      tag_unset_operator_right: (_$) => "=.",
 
       pattern_test: ($) => PREC.PATTERN_TEST(seq0(EXPR_KEEP, $.pattern_test_operator, EXPR_KEEP)),
-      pattern_test_operator: ($) => '?',
+      pattern_test_operator: (_$) => "?",
 
       equal_ascii: ($) => PREC.EQUAL_REP(EXPR_KEEP, $.equal_ascii_operator),
-      equal_ascii_operator: ($) => '==',
+      equal_ascii_operator: (_$) => "==",
 
       unequal_ascii: ($) => PREC.UNEQUAL_ASCII_REP(EXPR_KEEP, $.unequal_ascii_operator),
-      unequal_ascii_operator: ($) => '!=',
+      unequal_ascii_operator: (_$) => "!=",
 
       greater_ascii: ($) => PREC.GREATER_ASCII_REP(EXPR_KEEP, $.greater_ascii_operator),
-      greater_ascii_operator: ($) => '>',
+      greater_ascii_operator: (_$) => ">",
 
       greater_equal_ascii: ($) => PREC.GREATER_EQUAL_ASCII_REP(EXPR_KEEP, $.greater_equal_ascii_operator),
-      greater_equal_ascii_operator: ($) => '>=',
+      greater_equal_ascii_operator: (_$) => ">=",
 
       less_ascii: ($) => PREC.LESS_ASCII_REP(EXPR_KEEP, $.less_ascii_operator),
-      less_ascii_operator: ($) => '<',
+      less_ascii_operator: (_$) => "<",
 
       less_equal_ascii: ($) => PREC.LESS_EQUAL_ASCII_REP(EXPR_KEEP, $.less_equal_ascii_operator),
-      less_equal_ascii_operator: ($) => '<=',
+      less_equal_ascii_operator: (_$) => "<=",
 
       rule_ascii: ($) => PREC.RULE_ASCII(seq0(EXPR_KEEP, $.rule_ascii_operator, EXPR_KEEP)),
-      rule_ascii_operator: ($) => '->',
+      rule_ascii_operator: (_$) => "->",
 
       rule_delayed_ascii: ($) => PREC.RULE_DELAYED_ASCII(seq0(EXPR_KEEP, $.rule_delayed_ascii_operator, EXPR_KEEP)),
-      rule_delayed_ascii_operator: ($) => ':>',
+      rule_delayed_ascii_operator: (_$) => ":>",
 
       message_name: ($) => PREC.MESSAGE_NAME_REP(EXPR_KEEP, $.message_name_operator),
-      message_name_operator: ($) => '::',
+      message_name_operator: (_$) => "::",
 
       apply_at: ($) => PREC.APPLY_AT(seq0(EXPR_KEEP, $.apply_at_operator, EXPR_KEEP)),
-      apply_at_operator: ($) => '@',
+      apply_at_operator: (_$) => "@",
 
       tilde: ($) => PREC.TILDE(seq0(EXPR_KEEP, $.tilde_operator_left, EXPR_KEEP, $.tilde_operator_right, EXPR_KEEP)),
-      tilde_operator_left: ($) => '~',
-      tilde_operator_right: ($) => '~',
+      tilde_operator_left: (_$) => "~",
+      tilde_operator_right: (_$) => "~",
 
       composition: ($) => PREC.COMPOSITION_REP(EXPR_KEEP, $.composition_operator),
-      composition_operator: ($) => '@*',
+      composition_operator: (_$) => "@*",
 
       right_composition: ($) => PREC.RIGHT_COMPOSITION_REP(EXPR_KEEP, $.right_composition_operator),
-      right_composition_operator: ($) => '/*',
+      right_composition_operator: (_$) => "/*",
 
       get: ($) => PREC.GET(seq0($.get_operator, $.string)),
-      get_operator: ($) => '<<',
+      get_operator: (_$) => "<<",
 
       overscript: ($) => PREC.OVERSCRIPT(seq0(EXPR_KEEP, $.overscript_operator, EXPR_KEEP)),
-      overscript_operator: ($) => '\\&',
+      overscript_operator: (_$) => "\\&",
 
       underscript: ($) => PREC.UNDERSCRIPT(seq0(EXPR_KEEP, $.underscript_operator, EXPR_KEEP)),
-      underscript_operator: ($) => '\\+',
+      underscript_operator: (_$) => "\\+",
 
       underoverscript: ($) =>
         PREC.UNDEROVERSCRIPT(
           seq0(EXPR_KEEP, $.underoverscript_operator_left, EXPR_KEEP, $.underoverscript_operator_right, EXPR_KEEP),
         ),
-      underoverscript_operator_left: ($) => '\\+',
-      underoverscript_operator_right: ($) => '\\%',
+      underoverscript_operator_left: (_$) => "\\+",
+      underoverscript_operator_right: (_$) => "\\%",
 
       overunderscript: ($) =>
         PREC.OVERUNDERSCRIPT(
           seq0(EXPR_KEEP, $.overunderscript_operator_left, EXPR_KEEP, $.overunderscript_operator_right, EXPR_KEEP),
         ),
-      overunderscript_operator_left: ($) => '\\&',
-      overunderscript_operator_right: ($) => '\\%',
+      overunderscript_operator_left: (_$) => "\\&",
+      overunderscript_operator_right: (_$) => "\\%",
 
       // https://reference.wolfram.com/language/ref/Function.html
       function_anonymous: ($) => PREC.FUNCTION_ANONYMOUS(seq0(EXPR_KEEP, $.function_anonymous_operator)),
-      function_anonymous_operator: ($) => '&',
+      function_anonymous_operator: (_$) => "&",
 
       function_arrow: ($) => PREC.FUNCTION_ARROW(seq0(EXPR_KEEP, $.function_arrow_operator, EXPR_KEEP)),
-      function_arrow_operator: ($) => '|->',
+      function_arrow_operator: (_$) => "|->",
 
       small_circle: ($) => PREC.SMALL_CIRCLE_REP(EXPR_KEEP, $.small_circle_operator),
-      small_circle_operator: ($) => '∘',
+      small_circle_operator: (_$) => "∘",
 
       circle_dot: ($) => PREC.CIRCLE_DOT_REP(EXPR_KEEP, $.circle_dot_operator),
-      circle_dot_operator: ($) => '⊙',
+      circle_dot_operator: (_$) => "⊙",
 
       non_commutative_multiply: ($) =>
         PREC.NON_COMMUTATIVE_MULTIPLY_REP(EXPR_KEEP, $.non_commutative_multiply_operator),
-      non_commutative_multiply_operator: ($) => '**',
+      non_commutative_multiply_operator: (_$) => "**",
 
       dot: ($) => PREC.DOT_REP(EXPR_KEEP, $.dot_operator),
-      dot_operator: ($) => '.',
+      dot_operator: (_$) => ".",
 
       backslash: ($) => PREC.BACKSLASH_REP(EXPR_KEEP, $.backslash_operator),
-      backslash_operator: ($) => '\\',
+      backslash_operator: (_$) => "\\",
 
       diamond: ($) => PREC.DIAMOND_REP(EXPR_KEEP, $.diamond_operator),
-      diamond_operator: ($) => '⋄',
+      diamond_operator: (_$) => "⋄",
 
       wedge: ($) => PREC.WEDGE_REP(EXPR_KEEP, $.wedge_operator),
-      wedge_operator: ($) => '⋀',
+      wedge_operator: (_$) => "⋀",
 
       vee: ($) => PREC.WEDGE_REP(EXPR_KEEP, $.vee_operator),
-      vee_operator: ($) => '⋁',
+      vee_operator: (_$) => "⋁",
 
       circle_times: ($) => PREC.CIRCLE_TIMES_REP(EXPR_KEEP, $.circle_times_operator),
-      circle_times_operator: ($) => '⊗',
+      circle_times_operator: (_$) => "⊗",
 
       center_dot: ($) => PREC.CENTER_DOT_REP(EXPR_KEEP, $.center_dot_operator),
-      center_dot_operator: ($) => '·',
+      center_dot_operator: (_$) => "·",
 
       times_ast: ($) => PREC.TIMES_AST_REP(EXPR_KEEP, $.times_ast_operator),
-      times_ast_operator: ($) => '*',
+      times_ast_operator: (_$) => "*",
 
       times_cross: ($) => PREC.TIMES_AST_REP(EXPR_KEEP, $.times_cross_operator),
-      times_cross_operator: ($) => '×',
+      times_cross_operator: (_$) => "×",
 
       star: ($) => PREC.STAR_REP(EXPR_KEEP, $.star_operator),
-      star_operator: ($) => '⋆',
+      star_operator: (_$) => "⋆",
 
       vertical_tilde: ($) => PREC.VERTICAL_TILDE_REP(EXPR_KEEP, $.vertical_tilde_operator),
-      vertical_tilde_operator: ($) => '≀',
+      vertical_tilde_operator: (_$) => "≀",
 
       coproduct: ($) => PREC.COPRODUCT_REP(EXPR_KEEP, $.coproduct_operator),
-      coproduct_operator: ($) => '∐',
+      coproduct_operator: (_$) => "∐",
 
       circle_plus: ($) => PREC.CIRCLE_PLUS_REP(EXPR_KEEP, $.circle_plus_operator),
-      circle_plus_operator: ($) => '⊕',
+      circle_plus_operator: (_$) => "⊕",
 
       circle_minus: ($) => PREC.CIRCLE_MINUS(seq0(EXPR_KEEP, $.circle_minus_operator, EXPR_KEEP)),
-      circle_minus_operator: ($) => '⊖',
+      circle_minus_operator: (_$) => "⊖",
 
       plus: ($) => PREC.PLUS_REP(EXPR_KEEP, $.plus_operator),
-      plus_operator: ($) => '+',
+      plus_operator: (_$) => "+",
 
       minus: ($) => PREC.MINUS_REP(EXPR_KEEP, $.minus_operator),
-      minus_operator: ($) => PREC.MINUS('-'),
+      minus_operator: (_$) => PREC.MINUS("-"),
 
       plus_minus: ($) => PREC.PLUS_MINUS(seq0(EXPR_KEEP, $.plus_minus_operator, EXPR_KEEP)),
-      plus_minus_operator: ($) => PREC.PLUS_MINUS('±'),
+      plus_minus_operator: (_$) => PREC.PLUS_MINUS("±"),
 
       per: ($) => PREC.PER(seq0(EXPR_KEEP, $.per_operator, EXPR_KEEP)),
-      per_operator: ($) => '/',
+      per_operator: (_$) => "/",
 
       divide: ($) => PREC.DIVIDE(seq0(EXPR_KEEP, $.divide_operator, EXPR_KEEP)),
-      divide_operator: ($) => '÷',
+      divide_operator: (_$) => "÷",
 
       divide_box: ($) => PREC.DIVIDE_BOX(seq0(EXPR_KEEP, $.divide_box_operator, EXPR_KEEP)),
-      divide_box_operator: ($) => '\\/',
+      divide_box_operator: (_$) => "\\/",
 
       // https://reference.wolfram.com/language/ref/Map.html
       map: ($) => PREC.MAP(seq0(EXPR_KEEP, $.map_operator, EXPR_KEEP)),
-      map_operator: ($) => '/@',
+      map_operator: (_$) => "/@",
 
       map_all: ($) => PREC.MAP_ALL(seq0(EXPR_KEEP, $.map_all_operator, EXPR_KEEP)),
-      map_all_operator: ($) => '//@',
+      map_all_operator: (_$) => "//@",
 
       factorial: ($) => PREC.FACTORIAL(seq0(EXPR_KEEP, $.factorial_operator)),
-      factorial_operator: ($) => '!',
+      factorial_operator: (_$) => "!",
 
       factorial2: ($) => PREC.FACTORIAL2(seq0(EXPR_KEEP, $.factorial2_operator)),
-      factorial2_operator: ($) => '!!',
+      factorial2_operator: (_$) => "!!",
 
       derivative: ($) => PREC.DERIVATIVE(seq0(EXPR_KEEP, $.derivative_operator)),
-      derivative_operator: ($) => prec.right(repeat1("'")),
+      derivative_operator: (_$) => prec.right(repeat1("'")),
 
       sqrt: ($) => PREC.SQRT(seq0(EXPR_KEEP, $.sqrt_operator)),
-      sqrt_operator: ($) => PREC.SQRT('\\@'),
+      sqrt_operator: (_$) => PREC.SQRT("\\@"),
 
       any_root: ($) => PREC.ANY_ROOT(seq0($.any_root_operator_left, EXPR_KEEP, $.any_root_operator_right, EXPR_KEEP)),
-      any_root_operator_left: ($) => PREC.ANY_ROOT('\\@'),
-      any_root_operator_right: ($) => '\\%',
+      any_root_operator_left: (_$) => PREC.ANY_ROOT("\\@"),
+      any_root_operator_right: (_$) => "\\%",
 
       power: ($) => PREC.POWER(seq0(EXPR_KEEP, $.power_operator, EXPR_KEEP)),
-      power_operator: ($) => '^',
+      power_operator: (_$) => "^",
 
       power_subscript: ($) =>
         PREC.POWER_SUBSCRIPT(
           seq0(EXPR_KEEP, $.power_subscript_operator_left, EXPR_KEEP, $.power_subscript_operator_right, EXPR_KEEP),
         ),
-      power_subscript_operator_left: ($) => '\\^',
-      power_subscript_operator_right: ($) => '\\%',
+      power_subscript_operator_left: (_$) => "\\^",
+      power_subscript_operator_right: (_$) => "\\%",
 
       // https://reference.wolfram.com/language/ref/Apply.html
       apply_atat: ($) => PREC.APPLY_ATAT(seq0(EXPR_KEEP, $.apply_atat_operator, EXPR_KEEP)),
-      apply_atat_operator: ($) => '@@',
+      apply_atat_operator: (_$) => "@@",
 
       // https://reference.wolfram.com/language/ref/Apply.html
       apply_atatat: ($) => PREC.APPLY_ATATAT(seq0(EXPR_KEEP, $.apply_atatat_operator, EXPR_KEEP)),
-      apply_atatat_operator: ($) => '@@@',
+      apply_atatat_operator: (_$) => "@@@",
 
       alternatives: ($) => PREC.ALTERNATIVES_REP(EXPR_KEEP, $.alternatives_operator),
-      alternatives_operator: ($) => '|',
+      alternatives_operator: (_$) => "|",
 
       string_join: ($) => PREC.STRING_JOIN_REP(EXPR_KEEP, $.string_join_operator),
-      string_join_operator: ($) => '<>',
+      string_join_operator: (_$) => "<>",
     }),
 
     list: ($) => seq0($.list_bracket_begin, choice($._expr_repeat, repeat(/\n+/)), $.list_bracket_end),
-    list_bracket_begin: ($) => '{',
-    list_bracket_end: ($) => '}',
+    list_bracket_begin: (_$) => "{",
+    list_bracket_end: (_$) => "}",
 
     apply: ($) =>
       PREC.APPLY(
         seq0($._expr_finished, $.apply_bracket_begin, choice($._expr_repeat, repeat(/\n+/)), $.apply_bracket_end),
       ),
-    apply_bracket_begin: ($) => '[',
-    apply_bracket_end: ($) => ']',
+    apply_bracket_begin: (_$) => "[",
+    apply_bracket_end: (_$) => "]",
 
     association: ($) =>
       seq0($.association_bracket_begin, choice($._expr_repeat, repeat(/\n+/)), $.association_bracket_end),
-    association_bracket_begin: ($) => '<|',
-    association_bracket_end: ($) => '|>',
+    association_bracket_begin: (_$) => "<|",
+    association_bracket_end: (_$) => "|>",
 
     part: ($) =>
       PREC.PART(
         seq0($._expr_finished, $.part_bracket_begin, choice($._expr_repeat, repeat(/\n+/)), $.part_bracket_end),
       ),
-    part_bracket_begin: ($) => '[[',
-    part_bracket_end: ($) => ']]',
+    part_bracket_begin: (_$) => "[[",
+    part_bracket_end: (_$) => "]]",
 
     // </OPERATORS>
 
@@ -1071,29 +966,24 @@ module.exports = grammar0({
     user_symbol: ($) => $._lower_identifier,
     builtin_symbol: ($) => $._upper_identifier,
 
-    blank: ($) => /_(?:[a-zA-Z][a-zA-Z0-9]*)?/,
-    blank_sequence: ($) => /__(?:[a-zA-Z][a-zA-Z0-9]*)?/,
-    blank_null_sequence: ($) => /___(?:[a-zA-Z][a-zA-Z0-9]*)?/,
+    blank: (_$) => /_(?:[a-zA-Z][a-zA-Z0-9]*)?/,
+    blank_sequence: (_$) => /__(?:[a-zA-Z][a-zA-Z0-9]*)?/,
+    blank_null_sequence: (_$) => /___(?:[a-zA-Z][a-zA-Z0-9]*)?/,
 
     string: ($) =>
       seq($.string_begin, repeat(choice(/[^"\\\n]/, $.string_char_escape, $.string_char_name_escape)), $.string_end),
-    string_char_escape: ($) => choice('\\"', '\\\\', '\\n', '\\r', '\\t', '\\t', '\\v'),
-    string_char_name_escape: ($) => seq('\\[', $.string_char_name, ']'),
+    string_char_escape: (_$) => choice('\\"', "\\\\", "\\n", "\\r", "\\t", "\\t", "\\v"),
+    string_char_name_escape: ($) => seq("\\[", $.string_char_name, "]"),
     string_char_name: ($) => $._upper_identifier,
-    string_begin: ($) => '"',
-    string_end: ($) => '"',
-    // Not supporting.
-    // string_embedded_expression_escape: ($) => seq('\\!\\(\\*', ..., '\\)'),
-
-    // _expr_function: ($) => choice($.function_anonymous, $.function_arrow),
-    // _expr_function_top: ($) => choice($.function_anonymous, $.function_arrow),
+    string_begin: (_$) => '"',
+    string_end: (_$) => '"',
 
     // https://wltools.github.io/LanguageSpec/Specification/Syntax/Number-representations/
     // Special character input forms are not supported.
-    number: ($) =>
+    number: (_$) =>
       /((([2-9]|[1-2]\d|[3][0-5])\^\^(\w*\.\w+|\w+\.\w*|\w+))|(\d*\.\d+|\d+\.\d*|\d+))((``(\+|-)?(\d*\.\d+|\d+\.\d*|\d+))|(`((\+|-)?(\d*\.\d+|\d+\.\d*|\d+))?))?(\*\^(\+|-)?\d+)?/,
 
-    _lower_identifier: ($) => /[a-z][a-zA-Z0-9]*/,
-    _upper_identifier: ($) => /[$A-Z][a-zA-Z0-9]*/,
+    _lower_identifier: (_$) => /[a-z][a-zA-Z0-9]*/,
+    _upper_identifier: (_$) => /[$A-Z][a-zA-Z0-9]*/,
   },
 });
