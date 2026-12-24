@@ -967,13 +967,8 @@
         "type": "SEQ",
         "members": [
           {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "SYMBOL",
-                "name": "_expr"
-              }
-            ]
+            "type": "SYMBOL",
+            "name": "_expr"
           },
           {
             "type": "PREC",
@@ -996,6 +991,10 @@
                         {
                           "type": "SYMBOL",
                           "name": "_expr"
+                        },
+                        {
+                          "type": "SYMBOL",
+                          "name": "_no_expression"
                         }
                       ]
                     }
@@ -1033,8 +1032,16 @@
                       "name": "compound_expression_operator"
                     },
                     {
-                      "type": "SYMBOL",
-                      "name": "_expr_top"
+                      "type": "CHOICE",
+                      "members": [
+                        {
+                          "type": "SYMBOL",
+                          "name": "_expr_top"
+                        },
+                        {
+                          "type": "BLANK"
+                        }
+                      ]
                     }
                   ]
                 }
@@ -6255,6 +6262,14 @@
     {
       "type": "SYMBOL",
       "name": "comment"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_no_expression"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_error_sentinel"
     }
   ],
   "inline": [],

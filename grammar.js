@@ -474,7 +474,8 @@ const tmp5 = (() => {
                   $._expr,
                   $._expr1,
                   $._expr1_unary,
-                  choice($._expr),
+                  // Nothing may follow a `;`: `a;` is `a; Null`.
+                  choice($._expr, $._no_expression),
                 );
                 const r = builder($);
                 globalReplacer = defaultReplacer;
@@ -490,7 +491,7 @@ const tmp5 = (() => {
                   $._expr_top,
                   $._expr1_top,
                   $._expr1_unary_top,
-                  $._expr_top,
+                  optional($._expr_top),
                 );
                 const r = builder($);
                 globalReplacer = defaultReplacer;
@@ -510,7 +511,7 @@ const tmp5 = (() => {
 module.exports = grammar0({
   name: "wolfram",
   extras: ($) => [/[ \t]/, $.comment],
-  externals: (/** @type any */ $) => [$.comment],
+  externals: (/** @type any */ $) => [$.comment, $._no_expression, $._error_sentinel],
   conflicts: ($) => [
     [$.underscript, $.underoverscript, $.overunderscript],
     [$.underscript_top, $.underoverscript_top, $.overunderscript_top],
@@ -706,10 +707,7 @@ module.exports = grammar0({
       compound_expression: ($) =>
         prec.left(
           40000,
-          seq0(
-            NULLABLE_EXPR_KEEP,
-            prec(8000, repeat1(prec(450, seq0($.compound_expression_operator, NULLABLE_EXPR_KEEP)))),
-          ),
+          seq0(EXPR_KEEP, prec(8000, repeat1(prec(450, seq0($.compound_expression_operator, NULLABLE_EXPR_KEEP))))),
         ),
       compound_expression_operator: (_$) => ";",
 

@@ -3,6 +3,10 @@
 
 enum TokenType {
     COMMENT,
+    // Stands for the `Null` after a `;` that closes a bracket or precedes a comma.
+    NO_EXPRESSION,
+    // Never used by the grammar: only valid while the parser is recovering from an error.
+    ERROR_SENTINEL,
 };
 
 void *tree_sitter_wolfram_external_scanner_create() {
@@ -19,10 +23,19 @@ static void advance(TSLexer *lexer) {
     lexer->advance(lexer, false);
 }
 
+static bool is_closer(int32_t c) {
+    return c == ']' || c == ')' || c == '}' || c == '|' || c == ',';
+}
+
 bool tree_sitter_wolfram_external_scanner_scan(void *payload, TSLexer *lexer,
                                                const bool *valid_symbols) {
     while (iswspace(lexer->lookahead))
         lexer->advance(lexer, true);
+
+    if (valid_symbols[NO_EXPRESSION] && !valid_symbols[ERROR_SENTINEL] && is_closer(lexer->lookahead)) {
+        lexer->result_symbol = NO_EXPRESSION;
+        return true;
+    }
 
     if (lexer->lookahead != '(')
         return false;

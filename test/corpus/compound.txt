@@ -1,0 +1,77 @@
+==================
+Trailing semicolon
+==================
+
+a;
+
+---
+
+(source_file
+  (compound_expression_top
+    (user_symbol)
+    (compound_expression_operator)))
+
+==================
+Trailing semicolon before a new line
+==================
+
+a;
+b;
+
+---
+
+(source_file
+  (compound_expression_top
+    (user_symbol)
+    (compound_expression_operator))
+  (compound_expression_top
+    (user_symbol)
+    (compound_expression_operator)))
+
+==================
+Trailing semicolon inside brackets
+==================
+
+f[a;]
+{b;
+}
+
+---
+
+(source_file
+  (apply
+    (user_symbol)
+    (apply_bracket_begin)
+    (compound_expression
+      (user_symbol)
+      (compound_expression_operator))
+    (apply_bracket_end))
+  (list
+    (list_bracket_begin)
+    (compound_expression
+      (user_symbol)
+      (compound_expression_operator))
+    (list_bracket_end)))
+
+==================
+Compound expression across lines in brackets
+==================
+
+f[
+  a;
+  b;
+]
+
+---
+
+(source_file
+  (apply
+    (user_symbol)
+    (apply_bracket_begin)
+    (compound_expression
+      (user_symbol)
+      (compound_expression_operator)
+      (compound_expression
+        (user_symbol)
+        (compound_expression_operator)))
+    (apply_bracket_end)))
