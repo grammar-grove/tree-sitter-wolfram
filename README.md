@@ -10,6 +10,20 @@ A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for Wolfram 
 Forked from [LumaKernel/tree-sitter-wolfram](https://github.com/LumaKernel/tree-sitter-wolfram) and detached from its fork network. Upstream changes are
 merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
+## Scope
+
+InputForm source as found in `.wl`, `.wls` and `.wlt` files. Operator precedence follows `Precedence[]`. A node of a
+top level expression that is not inside brackets is named with a `_top` suffix, and a newline ends such an expression
+only when it is complete.
+
+## Limitations
+
+- Linear syntax boxes (`\!\( \*SubscriptBox[...] \)`) give errors.
+- Named characters are symbols only when listed (Greek, script, gothic, double-struck, formal and a few others), and
+  operators only when listed (the logic, set and arithmetic operators and every `...Arrow`). Others are errors.
+- `a ;; b ;; c` is two nested `span` nodes, not one with a step.
+- Brackets nested more than 1024 deep are a parse error: the scanner state is limited to 1024 bytes.
+
 ## Use
 
 This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which

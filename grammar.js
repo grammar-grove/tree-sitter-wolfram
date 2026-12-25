@@ -1,987 +1,378 @@
-// @ts-check
-/// <reference path="./node_modules/tree-sitter-cli/dsl.d.ts" />
+// Operator precedence follows Precedence[] of the Wolfram Language:
+// https://reference.wolfram.com/language/tutorial/OperatorInputForms.html ~keep
 
-/** @type RuleBuilder<any> */
-const EXTERNAL = (() => {
-  /** @type any */
-  const tmp = Symbol("EXTERNAL");
-  return tmp;
-})();
+const LETTER =
+  "(?:[\\p{Ll}\\p{Lo}]|\\\\\\[(?:Alpha|Beta|Gamma|Delta|Epsilon|CurlyEpsilon|CurlyTheta|CurlyKappa|CurlyPi|CurlyRho|FinalSigma|Digamma|Koppa|Stigma|Sampi|Zeta|Eta|Theta|Iota|Kappa|Lambda|Mu|Nu|Xi|Omicron|Pi|Rho|Sigma|Tau|Upsilon|Phi|CurlyPhi|Chi|Psi|Omega|Infinity|ExponentialE|ImaginaryI|ImaginaryJ|Degree|Bullet|Ellipsis|AlignmentMarker|FreeformPrompt|Placeholder|SelectionPlaceholder|EmptySet|HBar|Micro|Angstrom|Formal[A-Za-z]+|Script[A-Za-z]+|DoubleStruck[A-Za-z]+|Gothic[A-Za-z]+)\\]|\\\\:[0-9a-fA-F]{4})";
+const UPPER = "(?:[$\\p{Lu}]|\\\\\\[Capital[A-Za-z]+\\])";
+const FIRST = `(?:${LETTER}|${UPPER})`;
+const REST = `(?:${FIRST}|[\\p{N}])*`;
+const CONTEXT = `\`?(?:${FIRST}${REST}\`)*`;
+const HEAD = `(?:\\.|${CONTEXT}${FIRST}${REST})?`;
 
-/** @type Rule */
-const SYMB_KEEP = (() => {
-  /** @type any */
-  const tmp = Symbol("SYMB_KEEP");
-  return tmp;
-})();
-
-/** @type Rule */
-const EXPR_KEEP = (() => {
-  /** @type any */
-  const tmp = Symbol("EXPR_KEEP");
-  return tmp;
-})();
-
-/** @type Rule */
-const NULLABLE_EXPR_KEEP = (() => {
-  /** @type any */
-  const tmp = Symbol("NULLABLE_EXPR_KEEP");
-  return tmp;
-})();
-
-/** @type Rule */
-const EXPR1_KEEP = (() => {
-  /** @type any */
-  const tmp = Symbol("EXPR1_KEEP");
-  return tmp;
-})();
-
-/** @type Rule */
-const EXPR1_UNARY_KEEP = (() => {
-  /** @type any */
-  const tmp = Symbol("EXPR1_UNARY_KEEP");
-  return tmp;
-})();
-
-const defaultReplacer = (/** @type any */ e) => e;
-let globalReplacer = defaultReplacer;
-
-/** @type typeof grammar */
-const grammar0 = (/** @type any */ e) => {
-  return grammar({
-    ...e,
-    rules: Object.fromEntries(Object.entries(e.rules).filter(([, v]) => v !== EXTERNAL)),
-  });
+// Left associative operators that the tree keeps flat: `a + b + c` is one node. ~keep
+const FLAT = {
+  message_name: [750, ["::"]],
+  composition: [645, ["@*"]],
+  right_composition: [645, ["/*"]],
+  string_join: [600, ["<>"]],
+  small_circle: [520, ["∘", "\\[SmallCircle]"]],
+  circle_dot: [515, ["⊙", "\\[CircleDot]"]],
+  non_commutative_multiply: [510, ["**"]],
+  dot: [490, ["."]],
+  backslash: [460, ["\\"]],
+  diamond: [450, ["⋄", "\\[Diamond]"]],
+  wedge: [440, ["⋀", "\\[Wedge]"]],
+  vee: [440, ["⋁", "\\[Vee]"]],
+  circle_times: [425, ["⊗", "\\[CircleTimes]"]],
+  center_dot: [420, ["·", "\\[CenterDot]"]],
+  times_ast: [400, ["*"]],
+  times_cross: [400, ["×", "\\[Cross]"]],
+  star: [390, ["⋆", "\\[Star]"]],
+  vertical_tilde: [380, ["≀", "\\[VerticalTilde]"]],
+  coproduct: [370, ["∐", "\\[Coproduct]"]],
+  circle_plus: [330, ["⊕", "\\[CirclePlus]"]],
+  plus: [310, ["+"]],
+  minus: [310, ["-"]],
+  equal_ascii: [290, ["==", "\\[Equal]", "⩵"]],
+  unequal_ascii: [290, ["!=", "\\[NotEqual]", "≠"]],
+  greater_ascii: [290, [">"]],
+  greater_equal_ascii: [290, [">=", "\\[GreaterEqual]", "≥"]],
+  less_ascii: [290, ["<"]],
+  less_equal_ascii: [290, ["<=", "\\[LessEqual]", "≤"]],
+  same_q: [289, ["==="]],
+  unsame_q: [289, ["=!="]],
+  element: [240, ["\\[Element]", "∈"]],
+  and: [215, ["&&", "\\[And]", "∧"]],
+  or: [214, ["||", "\\[Or]", "∨"]],
+  directed_edge: [265, ["\\[DirectedEdge]"]],
+  undirected_edge: [265, ["\\[UndirectedEdge]"]],
+  arrow: [125, [/\\\[[A-Za-z]*Arrow\]/]],
+  congruent: [290, ["\\[Congruent]"]],
+  not_element: [240, ["\\[NotElement]"]],
+  subset: [240, ["\\[Subset]"]],
+  superset: [240, ["\\[Superset]"]],
+  intersection: [305, ["\\[Intersection]"]],
+  union: [300, ["\\[Union]"]],
+  xor: [214, ["\\[Xor]"]],
+  equivalent: [205, ["\\[Equivalent]"]],
+  implies: [200, ["\\[Implies]"]],
+  alternatives: [160, ["|"]],
+  string_expression: [135, ["~~"]],
 };
 
-/* eslint-disable no-unused-vars */
-/** @type typeof seq */
-const seq0 = (/** @type any */ ...args) => {
-  return seq(...args.map((/** @type any */ e) => globalReplacer(e)));
+const BINARY_LEFT = {
+  circle_minus: [325, ["⊖", "\\[CircleMinus]"]],
+  plus_minus: [309, ["±", "\\[PlusMinus]"]],
+  per: [470, ["/"]],
+  divide: [470, ["÷", "\\[Divide]"]],
+  divide_box: [470, ["\\/"]],
+  pattern_test: [680, ["?"]],
+  pattern: [150, [":"]],
+  condition: [130, ["/;"]],
+  replace_all: [110, ["/."]],
+  replace_repeated: [110, ["//."]],
+  apply_to: [70, ["//"]],
 };
 
-/** @type typeof optional */
-const optional0 = (/** @type any */ rule) => {
-  return optional(globalReplacer(rule));
+const BINARY_RIGHT = {
+  overscript: [710, ["\\&"]],
+  underscript: [710, ["\\+"]],
+  subscript: [705, ["\\_"]],
+  apply_at: [640, ["@"]],
+  map: [620, ["/@"]],
+  map_all: [620, ["//@"]],
+  apply_atat: [620, ["@@"]],
+  apply_atatat: [620, ["@@@"]],
+  power: [590, ["^"]],
+  two_way_rule: [125, ["<->"]],
+  rule_ascii: [120, ["->", "\\[Rule]", "→"]],
+  rule_delayed_ascii: [120, [":>", "\\[RuleDelayed]", "⧴"]],
+  add_to: [100, ["+="]],
+  subtract_from: [100, ["-="]],
+  times_by: [100, ["*="]],
+  divide_by: [100, ["/="]],
+  apply_to_set: [100, ["//="]],
+  set: [40, ["="]],
+  set_delayed: [40, [":="]],
+  up_set: [40, ["^="]],
+  up_set_delayed: [40, ["^:="]],
+  function_arrow: [40, ["|->", "\\[Function]"]],
 };
 
-/** @type typeof choice */
-const choice0 = (/** @type any */ ...args) => {
-  return choice(...args.map((/** @type any */ e) => globalReplacer(e)));
+const PREFIX = {
+  pre_increment: [655, ["++"]],
+  pre_decrement: [655, ["--"]],
+  del: [575, ["∇"]],
+  positive: [480, ["+"]],
+  negative: [480, ["-"]],
+  negative_positive: [480, ["±"]],
+  not: [230, ["!", "\\[Not]", "¬"]],
 };
-/* eslint-enable no-unused-vars */
 
-const REP = Symbol("rep");
-// https://reference.wolfram.com/language/tutorial/OperatorInputForms.html
-const PREC_ORIG = [
-  {
-    MESSAGE_NAME_REP: REP,
-  },
-  {
-    SHARP: prec,
-    PERCENT: prec,
-    UNDERSCORE: prec,
-  },
-  {
-    GET: prec,
-  },
-  {
-    UNDEROVERSCRIPT: prec,
-  },
-  {
-    OVERUNDERSCRIPT: prec,
-  },
-  {
-    OVERSCRIPT: prec.right,
-  },
-  {
-    UNDERSCRIPT: prec.right,
-  },
-  //
-  {
-    SUBSCRIPT_POWER: prec,
-  },
-  {
-    SUBSCRIPT: prec.right,
-  },
-  //
-  {
-    // No precedence. 3 or more operands are not allowed.
-    PATTERN_TEST: prec.left,
-  },
-  {
-    APPLY: prec,
-    PART: prec,
-  },
-  {
-    INCREMENT: prec,
-    DECREMENT: prec,
-  },
-  {
-    PRE_INCREMENT: prec,
-    PRE_DECREMENT: prec,
-  },
-  {
-    COMPOSITION_REP: REP,
-  },
-  {
-    RIGHT_COMPOSITION_REP: REP,
-  },
-  {
-    APPLICATION: prec.left,
-  },
-  {
-    APPLY_AT: prec.right,
-  },
-  {
-    TILDE: prec.left,
-  },
-  {
-    MAP: prec.right,
-    MAP_ALL: prec.right,
-    APPLY_ATAT: prec.right,
-    APPLY_ATATAT: prec.right,
-  },
-  {
-    FACTORIAL: prec,
-    FACTORIAL2: prec,
-  },
-  {
-    DERIVATIVE: prec,
-  },
-  {
-    STRING_JOIN_REP: REP,
-  },
-  {
-    POWER: prec.right,
-    POWER_SUBSCRIPT: prec.left,
-  },
-  // <SQRT> split by technical reason
-  {
-    SQRT: prec,
-  },
-  {
-    ANY_ROOT: prec,
-  },
-  // </SQRT>
-  {
-    DIFFERENTIAL_D: prec,
-    DEL: prec,
-  },
-  {
-    SQUARE: prec,
-    SMALL_CIRCLE_REP: REP,
-  },
-  {
-    CIRCLE_DOT_REP: REP,
-  },
-  {
-    NON_COMMUTATIVE_MULTIPLY_REP: REP,
-  },
-  {
-    CROSS_REP: REP,
-  },
-  {
-    DOT_REP: REP,
-  },
-  {
-    NEGATIVE: prec,
-    POSITIVE: prec,
-    NEGATIVE_POSITIVE: prec,
-  },
-  {
-    PER: prec.left,
-    DIVIDE: prec.left,
-    DIVIDE_BOX: prec.left,
-  },
-  {
-    BACKSLASH_REP: REP,
-  },
-  {
-    DIAMOND_REP: REP,
-  },
-  {
-    WEDGE_REP: REP,
-  },
-  {
-    VEE_REP: REP,
-  },
-  {
-    CIRCLE_TIMES_REP: REP,
-  },
-  {
-    CENTER_DOT_REP: REP,
-  },
-  {
-    TIMES_AST_REP: REP,
-    TIMES_CROSS_REP: REP,
-  },
-  {
-    STAR_REP: REP,
-  },
-  {
-    VERTICAL_TILDE_REP: REP,
-  },
-  {
-    COPRODUCT_REP: REP,
-  },
-  {
-    CAP_REP: REP,
-  },
-  {
-    CUP_REP: REP,
-  },
-  {
-    CIRCLE_PLUS_REP: REP,
-    CIRCLE_MINUS: prec.left,
-  },
-  {
-    INTEGRATE: prec,
-  },
-  {
-    PLUS_REP: REP,
-    MINUS_REP: REP,
-    PLUS_MINUS: prec.left,
-    MINUS_PLUS: prec.left,
-  },
-  {
-    NEGATIVE: prec,
-    POSITIVE: prec,
-    NEGATIVE_POSITIVE: prec,
-  },
-  {
-    INTERSECTION_REP: REP,
-  },
-  {
-    UNION_REP: REP,
-  },
-  {
-    SPAN_REP: REP,
-  },
-  {
-    EQUAL_REP: REP,
-    UNEQUAL_REP: REP,
-    EQUAL_ASCII_REP: REP,
-    UNEQUAL_ASCII_REP: REP,
-    GREATER_REP: REP,
-    GREATER_EQUAL_REP: REP,
-    GREATER_ASCII_REP: REP,
-    GREATER_EQUAL_ASCII_REP: REP,
-    LESS_REP: REP,
-    LESS_EQUAL_REP: REP,
-    LESS_ASCII_REP: REP,
-    LESS_EQUAL_ASCII_REP: REP,
-  },
-  {
-    DOUBLE_VERTICAL_BAR_REP: REP,
-    NON_DOUBLE_VERTICAL_BAR_REP: REP,
-  },
-  {
-    SAME_Q_REP: REP,
-    UNSAME_Q_REP: REP,
-  },
-  {
-    ELEMENT_REP: REP,
-    NOT_ELEMENT_REP: REP,
-    SUBSET_REP: REP,
-    SUPERSET_REP: REP,
-  },
-  {
-    NOT: prec,
-    NEGATE: prec,
-  },
-  {
-    AND_REP: REP,
-    AND_WEDGE_REP: REP,
-    NAND_WEDGE_REP: REP,
-  },
-  {
-    XOR_REP: REP,
-    XNOR_REP: REP,
-  },
-  {
-    OR_REP: REP,
-    OR_VEE_REP: REP,
-    NOR_VEE_REP: REP,
-  },
-  {
-    EQUIVALENT_REP: REP,
-  },
-  {
-    IMPLIES: prec.right,
-    ROUND_IMPLIES: prec.right,
-  },
-  {
-    RIGHT_TEE: prec.right,
-    DOUBLE_RIGHT_TEE: prec.right,
-    LEFT_TEE: prec.left,
-    DOUBLE_LEFT_TEE: prec.left,
-    UP_TEE: prec.left,
-    DOWN_TEE: prec.left,
-  },
-  {
-    SUCH_THAT: prec.right,
-  },
-  {
-    REPEATED: prec,
-    REPEATED_NULL: prec,
-  },
-  {
-    ALTERNATIVES_REP: REP,
-  },
-  {
-    PATTERN: prec,
-    OPTIONAL_PATTERN: prec,
-    OPTIONAL: prec,
-  },
-  {
-    STRING_EXPRESSION_REP: REP,
-  },
-  {
-    CONDITION: prec.left,
-  },
-  {
-    TWO_WAY_RULE: prec.right,
-  },
-  {
-    RULE_ASCII: prec.right,
-    RULE: prec.right,
-    RULE_DELAYED_ASCII: prec.right,
-    RULE_DELAYED: prec.right,
-  },
-  {
-    REPLACE_ALL: prec.left,
-    REPLACE_REPEATED: prec.left,
-  },
-  {
-    ADD_TO: prec.right,
-    SUBTRACT_FROM: prec.right,
-    TIMES_BY: prec.right,
-    DIVIDE_BY: prec.right,
-  },
-  {
-    FUNCTION_ANONYMOUS: prec,
-  },
-  {
-    COLON_REP: REP,
-  },
-  {
-    APPLY_TO: prec.right,
-  },
-  {
-    BACK_APPLY: prec.left,
-  },
-  {
-    VERTICAL_SEPARATOR_REP: REP,
-  },
-  {
-    THEREFORE: prec.right,
-    BECAUSE: prec.left,
-  },
-  {
-    SET: prec.right,
-    SET_DELAYED: prec.right,
-    UP_SET: prec.right,
-    UP_SET_DELAYED: prec.right,
-    TAG_SET: prec.right,
-    TAG_SET_DELAYED: prec.right,
-    UNSET: prec.right,
-    TAG_UNSET: prec.right,
-    FUNCTION_ARROW: prec.right,
-  },
-  {
-    PUT: prec,
-    PUT_APPEND: prec,
-  },
+const POSTFIX = {
+  derivative: [670, [/'+/]],
+  increment: [660, ["++"]],
+  decrement: [660, ["--"]],
+  factorial: [610, ["!"]],
+  factorial2: [610, ["!!"]],
+  sqrt: [570, ["\\@"]],
+  repeated: [170, [".."]],
+  repeated_null: [170, ["..."]],
+  function_anonymous: [90, ["&"]],
+  unset: [40, ["=."]],
+  transpose: [670, ["\\[Transpose]"]],
+  conjugate: [670, ["\\[Conjugate]"]],
+  conjugate_transpose: [670, ["\\[ConjugateTranspose]"]],
+};
 
-  //
-  {
-    COMPOUND_EXPRESSION_REP: prec,
-  },
-];
-/**
- * @type Tmp2<
- *   keyof typeof PREC_ORIG[number]
- * >
- */
-const PREC = (() => {
-  /** @type any */
-  const tmp = Object.fromEntries(
-    PREC_ORIG.flatMap((e, i) =>
-      Object.entries(e).flatMap(([key, grouping]) =>
-        key.endsWith("_REP")
-          ? [
-              [
-                key,
-                (/** @type RuleOrLiteral */ rule, /** @type RuleOrLiteral */ sepRule) =>
-                  prec.left(-i * 2, seq0(rule, repeat1(prec(-i * 2 + 1, seq0(sepRule, rule))))),
-              ],
-              [key.slice(0, -"_REP".length), (/** @type any */ rule) => prec(-i * 2, rule)],
-            ]
-          : [[key, (/** @type any */ rule) => grouping(-i * 2, rule)]],
-      ),
+// `a x b y c`: name, precedence, left operator, right operator. ~keep
+const TERNARY = {
+  subscript_power: [706, "\\_", "\\%"],
+  underoverscript: [710, "\\+", "\\%"],
+  overunderscript: [710, "\\&", "\\%"],
+  tilde: [630, "~", "~"],
+  power_subscript: [590, "\\^", "\\%"],
+};
+
+const literal = (spellings) => (spellings.length === 1 ? spellings[0] : choice(...spellings));
+
+// Every rank is negative: an n-ary operator only stays flat while ending it ranks below continuing it. ~keep
+const RANK_OFFSET = 3000;
+const ranked = (level, rule) => prec(level - RANK_OFFSET, rule);
+ranked.left = (level, rule) => prec.left(level - RANK_OFFSET, rule);
+ranked.right = (level, rule) => prec.right(level - RANK_OFFSET, rule);
+
+/** The operators that do not fit one of the tables above. */
+function specialOperators(add, operator) {
+  // `2 x y` is a product written by juxtaposition. ~keep
+  add("times_implicit", ($, e) => ranked.left(800, seq(e, repeat1(ranked.left(800, seq($._implicit_times, e))))));
+  add("compound_expression", ($, e) =>
+    ranked.left(20, seq(e, repeat1(ranked(21, seq($.compound_expression_operator, choice(e, $._no_expression)))))),
+  );
+  operator("compound_expression_operator", [";"]);
+  // `a ;; b ;; step` nests to the left, and either end may be left out. ~keep
+  add("span", ($, e) => ranked.left(610, seq(optional(e), $.span_operator, choice(e, $._no_expression))));
+  operator("span_operator", [";;"]);
+  add("put", ($, e) => ranked.left(60, seq(e, $.put_operator, $._file)));
+  operator("put_operator", [">>"]);
+  add("put_append", ($, e) => ranked.left(60, seq(e, $.put_append_operator, $._file)));
+  operator("put_append_operator", [">>>"]);
+  add("get", ($, e) => ranked(1440, seq($.get_operator, $._file)));
+  operator("get_operator", ["<<"]);
+  add("any_root", ($, e) => ranked.right(1140, seq($.any_root_operator_left, e, $.any_root_operator_right, e)));
+  operator("any_root_operator_left", ["\\@"]);
+  operator("any_root_operator_right", ["\\%"]);
+  add("tag_set", ($, e) =>
+    ranked.right(80, seq(choice($._symbol, $.slot), $.tag_set_operator_left, e, $.tag_set_operator_right, e)),
+  );
+  add("tag_set_delayed", ($, e) =>
+    ranked.right(
+      80,
+      seq(choice($._symbol, $.slot), $.tag_set_delayed_operator_left, e, $.tag_set_delayed_operator_right, e),
     ),
   );
-  return tmp;
-})();
+  add("tag_unset", ($, e) =>
+    ranked.right(80, seq(choice($._symbol, $.slot), $.tag_unset_operator_left, e, $.tag_unset_operator_right)),
+  );
+  for (const [name, right] of [
+    ["tag_set", "="],
+    ["tag_set_delayed", ":="],
+    ["tag_unset", "=."],
+  ]) {
+    operator(`${name}_operator_left`, ["/:"]);
+    operator(`${name}_operator_right`, [right]);
+  }
+}
 
-/**
- * @type Tmp5
- */
-const tmp5 = (() => {
-  /** @type any */
-  const tmp = (/** @type any */ rules) => {
-    const keys = Object.keys(rules);
-    const op_names = keys.filter(
-      (e) => !e.endsWith("_operator") && !e.endsWith("_operator_left") && !e.endsWith("_operator_right"),
-    );
-    return {
-      ...Object.fromEntries(
-        Object.entries(rules).flatMap(([name, builder]) => {
-          const replacer =
-            (
-              /** @type any */ symb,
-              /** @type any */ expr,
-              /** @type any */ expr1,
-              /** @type any */ expr1_unary,
-              /** @type any */ nullable_expr,
-            ) =>
-            (/** @type any */ e) => {
-              if (e === SYMB_KEEP) {
-                return symb;
-              }
-              if (e === EXPR_KEEP) {
-                return expr;
-              }
-              if (e === EXPR1_KEEP) {
-                return expr1;
-              }
-              if (e === EXPR1_UNARY_KEEP) {
-                return expr1_unary;
-              }
-              if (e === NULLABLE_EXPR_KEEP) {
-                return nullable_expr;
-              }
-              return e;
-            };
-          return [
-            [
-              name,
-              (/** @type any */ $) => {
-                globalReplacer = replacer(
-                  //
-                  $._expr1_symbol,
-                  $._expr,
-                  $._expr1,
-                  $._expr1_unary,
-                  // Nothing may follow a `;`: `a;` is `a; Null`.
-                  choice($._expr, $._no_expression),
-                );
-                const r = builder($);
-                globalReplacer = defaultReplacer;
-                return r;
-              },
-            ],
-            [
-              `${name}_top`,
-              (/** @type any */ $) => {
-                globalReplacer = replacer(
-                  //
-                  $._expr1_symbol_top,
-                  $._expr_top,
-                  $._expr1_top,
-                  $._expr1_unary_top,
-                  optional($._expr_top),
-                );
-                const r = builder($);
-                globalReplacer = defaultReplacer;
-                return r;
-              },
-            ],
-          ];
-        }),
-      ),
-      _expr_op_top: (/** @type any */ $) => choice(...op_names.map((e) => $[`${e}_top`])),
-      _expr_op: (/** @type any */ $) => prec(35, choice(...op_names.map((e) => $[e]))),
-    };
+/** The operator rules, each built once under its own name and once as `*_top` for a whole top level expression. */
+function operators() {
+  const rules = {};
+  const tokens = {};
+  const names = [];
+  // In the `_top` rule every operand that is not bracketed is a `_top` rule too. ~keep
+  const add = (name, build) => {
+    names.push(name);
+    rules[name] = ($) => build($, $._expr);
+    rules[`${name}_top`] = ($) => build($, $._top);
   };
-  return tmp;
-})();
+  const operator = (name, spellings) => {
+    tokens[name] = (_$) => literal(spellings);
+  };
 
-module.exports = grammar0({
+  for (const [name, [level, spellings]] of Object.entries(FLAT)) {
+    operator(`${name}_operator`, spellings);
+    add(name, ($, e) => ranked.left(2 * level, seq(e, repeat1(ranked(2 * level + 1, seq($[`${name}_operator`], e))))));
+  }
+  for (const [table, assoc] of [
+    [BINARY_LEFT, ranked.left],
+    [BINARY_RIGHT, ranked.right],
+  ]) {
+    for (const [name, [level, spellings]] of Object.entries(table)) {
+      operator(`${name}_operator`, spellings);
+      add(name, ($, e) => assoc(2 * level, seq(e, $[`${name}_operator`], e)));
+    }
+  }
+  for (const [name, [level, spellings]] of Object.entries(PREFIX)) {
+    operator(`${name}_operator`, spellings);
+    add(name, ($, e) => ranked(2 * level, seq($[`${name}_operator`], e)));
+  }
+  for (const [name, [level, spellings]] of Object.entries(POSTFIX)) {
+    operator(`${name}_operator`, spellings);
+    add(name, ($, e) => ranked(2 * level, seq(e, $[`${name}_operator`])));
+  }
+  for (const [name, [level, left, right]] of Object.entries(TERNARY)) {
+    operator(`${name}_operator_left`, [left]);
+    operator(`${name}_operator_right`, [right]);
+    add(name, ($, e) => ranked.right(2 * level, seq(e, $[`${name}_operator_left`], e, $[`${name}_operator_right`], e)));
+  }
+
+  specialOperators(add, operator);
+
+  // Lowest precedence, so that `\[And]` is never read as `\` followed by a bracket. ~keep
+  tokens.backslash_operator = (_$) => token(prec(-1, "\\"));
+
+  return {
+    names,
+    rules: {
+      ...tokens,
+      ...rules,
+      _expr: ($) => choice($._atom, $.apply, $.part, ...names.map((name) => $[name])),
+      _top: ($) =>
+        choice(
+          $._atom,
+          alias($._apply_top, $.apply),
+          alias($._part_top, $.part),
+          ...names.map((name) => $[`${name}_top`]),
+        ),
+    },
+  };
+}
+
+const OPERATORS = operators();
+
+/** A bracketed, comma separated sequence; an element after a comma may be left out. */
+const bracketed = ($, open, close) =>
+  seq(open, optional(seq(choice($._expr, $._no_expression), repeat(seq(",", optional($._expr))))), close);
+
+/** `head[...]` or `head[[...]]`. */
+const application = ($, head, open, close) => ranked(1330, seq(head, bracketed($, open, close)));
+
+module.exports = grammar({
   name: "wolfram",
-  extras: ($) => [/[ \t]/, $.comment],
-  externals: (/** @type any */ $) => [$.comment, $._no_expression, $._error_sentinel],
+
+  extras: ($) => [/\s/, /\\\r?\n/, $.comment],
+
+  // The brackets are external so that the scanner knows whether a newline ends a top level expression and whether
+  // `]]` closes a part or two applications. The last token is only valid during error recovery. ~keep
+  externals: ($) => [
+    $.comment,
+    $._no_expression,
+    $._newline,
+    $._implicit_times,
+    $._string_content,
+    $.parenthesis_begin,
+    $.parenthesis_end,
+    $.apply_bracket_begin,
+    $.apply_bracket_end,
+    $.part_bracket_begin,
+    $.part_bracket_end,
+    $.list_bracket_begin,
+    $.list_bracket_end,
+    $.association_bracket_begin,
+    $.association_bracket_end,
+    $._integer_before_repeated,
+    $._error_sentinel,
+  ],
+
   conflicts: ($) => [
-    [$.underscript, $.underoverscript, $.overunderscript],
-    [$.underscript_top, $.underoverscript_top, $.overunderscript_top],
-    [$.overscript, $.underscript, $.underoverscript],
-    [$.overscript_top, $.underscript_top, $.underoverscript_top],
     [$.overscript_operator, $.overunderscript_operator_left],
     [$.underscript_operator, $.underoverscript_operator_left],
     [$.subscript_operator, $.subscript_power_operator_left],
     [$.tilde_operator_left, $.tilde_operator_right],
-    [$.power, $.power_subscript],
-    [$.power_top, $.power_subscript_top],
-    [$.sqrt, $.any_root],
-    [$.sqrt_top, $.any_root_top],
-    [$._expr1_unary],
-    [$._expr1],
-    [$._expr1_unary_special, $._expr1],
-    [$._expr1_unary_special_top, $._expr1_top],
-    [$._expr1_unary, $._expr1_unary_special],
-    [$._expr1_unary_top, $._expr1_unary_special_top],
-    [$._expr1_unary, $._expr1],
-    [$._expr1_unary_top, $._expr1_top],
-    [$._expr1_unary, $._expr_op],
-    [$._expr1_unary_top, $._expr_op_top],
-    [$._expr1_unary_special_top, $._expr_op_top],
-    [$._expr1_unary, $._expr1_unary_special, $._expr_op],
-    [$._expr1_unary_special, $._expr_op],
-    [$._expr1_unary_special_top],
-    [$._expr1_unary, $._expr1_unary_special, $._expr1],
-    [$._expr1_unary_special],
-    [$.compound_expression],
-    [$._expr1, $.compound_expression],
-    [$._expr1_unary, $._expr1_unary_special, $._expr1, $.compound_expression],
     [$.tag_set_operator_left, $.tag_set_delayed_operator_left, $.tag_unset_operator_left],
-    [$._expr1_symbol],
     [$.set_operator, $.tag_set_operator_right],
     [$.set_delayed_operator, $.tag_set_delayed_operator_right],
     [$.unset_operator, $.tag_unset_operator_right],
   ],
 
   rules: {
-    comment: EXTERNAL,
-
     source_file: ($) =>
-      seq(
-        // drop starting empty lines
-        repeat(/\n+/),
-        optional(seq(repeat(seq($._expr_top, repeat1(/\n+/))), $._expr_top, repeat(/\n+/))),
-      ),
-    _parenthesized_expr: ($) => seq($.parenthesis_begin, $._expr, $.parenthesis_end),
-    parenthesis_begin: (_$) => "(",
-    parenthesis_end: (_$) => ")",
-    _expr_finished: ($) =>
+      seq(optional($.shebang), repeat($._newline), repeat(seq($._top, repeat1($._newline))), optional($._top)),
+
+    shebang: (_$) => token(prec(1, /#!.*/)),
+
+    _atom: ($) =>
       choice(
         $._parenthesized_expr,
         $._symbol,
+        $._named_pattern,
         $.blank,
         $.blank_sequence,
-        $.blank_null_sequence,
+        // `____a` is `___` followed by `_a`. ~keep
+        seq($.blank_null_sequence, optional(alias(token.immediate(new RustRegex(`_${HEAD}`)), $.blank))),
+        $.slot,
+        $.slot_sequence,
+        $.out,
         $.string,
         $.number,
-
-        // op
+        // `0..` is the number `0` repeated, not `0.` followed by `.`. ~keep
+        alias($._integer_before_repeated, $.number),
         $.list,
         $.association,
-        $.apply,
-        $.part,
       ),
-    _expr_top: ($) => prec.left(30, choice(seq($._expr1_top, repeat($._expr1_unary_special_top)))),
-    _expr: ($) => prec(20, choice(prec.left(seq($._expr1_unary_special, repeat1($._expr1_unary_special))), $._expr1)),
-    _expr1_symbol_top: ($) => prec(10, choice($._symbol)),
-    _expr1_symbol: ($) => prec(10, seq(repeat(/\n+/), choice($._symbol))),
-    _expr1_unary_top: ($) =>
-      prec(
-        20,
-        choice(
-          $._expr_finished,
-          //
-          $.positive_top,
-          $.negative_top,
-          $.negative_positive_top,
-          $.increment_top,
-          $.decrement_top,
-          $.pre_increment_top,
-          $.pre_decrement_top,
-          $.del_top,
-        ),
-      ),
-    _expr1_unary: ($) =>
-      prec(
-        30,
-        seq(
-          repeat(/\n+/),
-          choice(
-            $._expr_finished,
-            //
-            $.positive,
-            $.negative,
-            $.negative_positive,
-            $.increment,
-            $.decrement,
-            $.pre_increment,
-            $.pre_decrement,
-            $.del,
-          ),
-          repeat(/\n+/),
-        ),
-      ),
-    _expr1_unary_special_top: ($) =>
+
+    _parenthesized_expr: ($) => seq($.parenthesis_begin, $._expr, $.parenthesis_end),
+
+    // `x_`, `x__h`, `x___`: the blank must touch the name. ~keep
+    _named_pattern: ($) =>
       seq(
+        $._symbol,
         choice(
-          $._expr_finished,
-          //
-          $.increment_top,
-          $.decrement_top,
-          $.pre_increment_top,
-          $.pre_decrement_top,
-          $.del_top,
+          alias(token.immediate(new RustRegex(`_${HEAD}`)), $.blank),
+          alias(token.immediate(new RustRegex(`__${HEAD}`)), $.blank_sequence),
+          alias(token.immediate(new RustRegex(`___${HEAD}`)), $.blank_null_sequence),
         ),
       ),
-    _expr1_unary_special: ($) =>
-      prec.left(
-        seq(
-          repeat(/\n+/),
-          choice(
-            $._expr_finished,
-            //
-            $.increment,
-            $.decrement,
-            $.pre_increment,
-            $.pre_decrement,
-            $.del,
-          ),
-          repeat(/\n+/),
-        ),
-      ),
-    _expr1_top: ($) => choice($._expr_finished, $._expr_op_top),
-    _expr1: ($) =>
-      prec.left(
-        32,
-        seq(
-          repeat(/\n+/),
-          choice(
-            //
-            prec.left(40, $._expr_finished),
-            $._expr_op,
-          ),
-          repeat(/\n+/),
-        ),
-      ),
-    _expr_repeat: ($) => seq($._expr, repeat(seq(",", $._expr))),
 
-    // <OPERATORS>
+    list: ($) => bracketed($, $.list_bracket_begin, $.list_bracket_end),
+    association: ($) => bracketed($, $.association_bracket_begin, $.association_bracket_end),
+    apply: ($) => application($, $._expr, $.apply_bracket_begin, $.apply_bracket_end),
+    _apply_top: ($) => application($, $._top, $.apply_bracket_begin, $.apply_bracket_end),
+    part: ($) => application($, $._expr, $.part_bracket_begin, $.part_bracket_end),
+    _part_top: ($) => application($, $._top, $.part_bracket_begin, $.part_bracket_end),
 
-    ...tmp5({
-      // <UNARY>
+    _file: ($) => choice($.string, $.file_name),
+    file_name: (_$) => /[A-Za-z0-9$`_./~][A-Za-z0-9$`_./~-]*/,
 
-      increment: ($) => PREC.INCREMENT(seq0(EXPR1_UNARY_KEEP, $.increment_operator)),
-      increment_operator: (_$) => "++",
-
-      decrement: ($) => PREC.DECREMENT(seq0(EXPR1_UNARY_KEEP, $.decrement_operator)),
-      decrement_operator: (_$) => "--",
-
-      pre_increment: ($) => PREC.PRE_INCREMENT(seq0($.pre_increment_operator, EXPR1_UNARY_KEEP)),
-      pre_increment_operator: (_$) => "++",
-
-      pre_decrement: ($) => PREC.PRE_DECREMENT(seq0($.pre_decrement_operator, EXPR1_UNARY_KEEP)),
-      pre_decrement_operator: (_$) => "--",
-
-      positive: ($) => PREC.POSITIVE(seq0($.positive_operator, EXPR1_UNARY_KEEP)),
-      positive_operator: (_$) => "+",
-
-      negative: ($) => PREC.NEGATIVE(seq0($.negative_operator, EXPR1_UNARY_KEEP)),
-      negative_operator: (_$) => "-",
-
-      negative_positive: ($) => PREC.NEGATIVE_POSITIVE(seq0($.negative_positive_operator, EXPR1_UNARY_KEEP)),
-      negative_positive_operator: (_$) => "±",
-
-      del: ($) => PREC.DEL(seq0($.del_operator, EXPR1_UNARY_KEEP)),
-      del_operator: (_$) => "∇",
-
-      // </UNARY>
-
-      subscript: ($) => PREC.SUBSCRIPT(seq0(EXPR_KEEP, $.subscript_operator, EXPR_KEEP)),
-      subscript_operator: (_$) => "\\_",
-
-      subscript_power: ($) =>
-        PREC.SUBSCRIPT_POWER(
-          seq0(EXPR_KEEP, $.subscript_power_operator_left, EXPR_KEEP, $.subscript_power_operator_right, EXPR_KEEP),
-        ),
-      subscript_power_operator_left: (_$) => "\\_",
-      subscript_power_operator_right: (_$) => "\\%",
-
-      compound_expression: ($) =>
-        prec.left(
-          40000,
-          seq0(EXPR_KEEP, prec(8000, repeat1(prec(450, seq0($.compound_expression_operator, NULLABLE_EXPR_KEEP))))),
-        ),
-      compound_expression_operator: (_$) => ";",
-
-      set: ($) => PREC.SET(seq0(EXPR_KEEP, $.set_operator, EXPR_KEEP)),
-      set_operator: (_$) => "=",
-
-      set_delayed: ($) => PREC.SET_DELAYED(seq0(EXPR_KEEP, $.set_delayed_operator, EXPR_KEEP)),
-      set_delayed_operator: (_$) => ":=",
-
-      up_set: ($) => PREC.UP_SET(seq0(EXPR_KEEP, $.up_set_operator, EXPR_KEEP)),
-      up_set_operator: (_$) => "^=",
-
-      up_set_delayed: ($) => PREC.UP_SET_DELAYED(seq0(EXPR_KEEP, $.up_set_delayed_operator, EXPR_KEEP)),
-      up_set_delayed_operator: (_$) => "^:=",
-
-      // unary but...
-      unset: ($) => PREC.UNSET(seq0(EXPR_KEEP, $.unset_operator)),
-      unset_operator: (_$) => "=.",
-
-      tag_set: ($) =>
-        PREC.TAG_SET(seq0(SYMB_KEEP, $.tag_set_operator_left, EXPR_KEEP, $.tag_set_operator_right, EXPR_KEEP)),
-      tag_set_operator_left: (_$) => "/:",
-      tag_set_operator_right: (_$) => "=",
-
-      tag_set_delayed: ($) =>
-        PREC.TAG_SET_DELAYED(
-          seq0(SYMB_KEEP, $.tag_set_delayed_operator_left, EXPR_KEEP, $.tag_set_delayed_operator_right, EXPR_KEEP),
-        ),
-      tag_set_delayed_operator_left: (_$) => "/:",
-      tag_set_delayed_operator_right: (_$) => ":=",
-
-      tag_unset: ($) =>
-        PREC.TAG_SET_DELAYED(seq0(SYMB_KEEP, $.tag_unset_operator_left, EXPR_KEEP, $.tag_unset_operator_right)),
-      tag_unset_operator_left: (_$) => "/:",
-      tag_unset_operator_right: (_$) => "=.",
-
-      pattern_test: ($) => PREC.PATTERN_TEST(seq0(EXPR_KEEP, $.pattern_test_operator, EXPR_KEEP)),
-      pattern_test_operator: (_$) => "?",
-
-      equal_ascii: ($) => PREC.EQUAL_REP(EXPR_KEEP, $.equal_ascii_operator),
-      equal_ascii_operator: (_$) => "==",
-
-      unequal_ascii: ($) => PREC.UNEQUAL_ASCII_REP(EXPR_KEEP, $.unequal_ascii_operator),
-      unequal_ascii_operator: (_$) => "!=",
-
-      greater_ascii: ($) => PREC.GREATER_ASCII_REP(EXPR_KEEP, $.greater_ascii_operator),
-      greater_ascii_operator: (_$) => ">",
-
-      greater_equal_ascii: ($) => PREC.GREATER_EQUAL_ASCII_REP(EXPR_KEEP, $.greater_equal_ascii_operator),
-      greater_equal_ascii_operator: (_$) => ">=",
-
-      less_ascii: ($) => PREC.LESS_ASCII_REP(EXPR_KEEP, $.less_ascii_operator),
-      less_ascii_operator: (_$) => "<",
-
-      less_equal_ascii: ($) => PREC.LESS_EQUAL_ASCII_REP(EXPR_KEEP, $.less_equal_ascii_operator),
-      less_equal_ascii_operator: (_$) => "<=",
-
-      rule_ascii: ($) => PREC.RULE_ASCII(seq0(EXPR_KEEP, $.rule_ascii_operator, EXPR_KEEP)),
-      rule_ascii_operator: (_$) => "->",
-
-      rule_delayed_ascii: ($) => PREC.RULE_DELAYED_ASCII(seq0(EXPR_KEEP, $.rule_delayed_ascii_operator, EXPR_KEEP)),
-      rule_delayed_ascii_operator: (_$) => ":>",
-
-      message_name: ($) => PREC.MESSAGE_NAME_REP(EXPR_KEEP, $.message_name_operator),
-      message_name_operator: (_$) => "::",
-
-      apply_at: ($) => PREC.APPLY_AT(seq0(EXPR_KEEP, $.apply_at_operator, EXPR_KEEP)),
-      apply_at_operator: (_$) => "@",
-
-      tilde: ($) => PREC.TILDE(seq0(EXPR_KEEP, $.tilde_operator_left, EXPR_KEEP, $.tilde_operator_right, EXPR_KEEP)),
-      tilde_operator_left: (_$) => "~",
-      tilde_operator_right: (_$) => "~",
-
-      composition: ($) => PREC.COMPOSITION_REP(EXPR_KEEP, $.composition_operator),
-      composition_operator: (_$) => "@*",
-
-      right_composition: ($) => PREC.RIGHT_COMPOSITION_REP(EXPR_KEEP, $.right_composition_operator),
-      right_composition_operator: (_$) => "/*",
-
-      get: ($) => PREC.GET(seq0($.get_operator, $.string)),
-      get_operator: (_$) => "<<",
-
-      overscript: ($) => PREC.OVERSCRIPT(seq0(EXPR_KEEP, $.overscript_operator, EXPR_KEEP)),
-      overscript_operator: (_$) => "\\&",
-
-      underscript: ($) => PREC.UNDERSCRIPT(seq0(EXPR_KEEP, $.underscript_operator, EXPR_KEEP)),
-      underscript_operator: (_$) => "\\+",
-
-      underoverscript: ($) =>
-        PREC.UNDEROVERSCRIPT(
-          seq0(EXPR_KEEP, $.underoverscript_operator_left, EXPR_KEEP, $.underoverscript_operator_right, EXPR_KEEP),
-        ),
-      underoverscript_operator_left: (_$) => "\\+",
-      underoverscript_operator_right: (_$) => "\\%",
-
-      overunderscript: ($) =>
-        PREC.OVERUNDERSCRIPT(
-          seq0(EXPR_KEEP, $.overunderscript_operator_left, EXPR_KEEP, $.overunderscript_operator_right, EXPR_KEEP),
-        ),
-      overunderscript_operator_left: (_$) => "\\&",
-      overunderscript_operator_right: (_$) => "\\%",
-
-      // https://reference.wolfram.com/language/ref/Function.html
-      function_anonymous: ($) => PREC.FUNCTION_ANONYMOUS(seq0(EXPR_KEEP, $.function_anonymous_operator)),
-      function_anonymous_operator: (_$) => "&",
-
-      function_arrow: ($) => PREC.FUNCTION_ARROW(seq0(EXPR_KEEP, $.function_arrow_operator, EXPR_KEEP)),
-      function_arrow_operator: (_$) => "|->",
-
-      small_circle: ($) => PREC.SMALL_CIRCLE_REP(EXPR_KEEP, $.small_circle_operator),
-      small_circle_operator: (_$) => "∘",
-
-      circle_dot: ($) => PREC.CIRCLE_DOT_REP(EXPR_KEEP, $.circle_dot_operator),
-      circle_dot_operator: (_$) => "⊙",
-
-      non_commutative_multiply: ($) =>
-        PREC.NON_COMMUTATIVE_MULTIPLY_REP(EXPR_KEEP, $.non_commutative_multiply_operator),
-      non_commutative_multiply_operator: (_$) => "**",
-
-      dot: ($) => PREC.DOT_REP(EXPR_KEEP, $.dot_operator),
-      dot_operator: (_$) => ".",
-
-      backslash: ($) => PREC.BACKSLASH_REP(EXPR_KEEP, $.backslash_operator),
-      backslash_operator: (_$) => "\\",
-
-      diamond: ($) => PREC.DIAMOND_REP(EXPR_KEEP, $.diamond_operator),
-      diamond_operator: (_$) => "⋄",
-
-      wedge: ($) => PREC.WEDGE_REP(EXPR_KEEP, $.wedge_operator),
-      wedge_operator: (_$) => "⋀",
-
-      vee: ($) => PREC.WEDGE_REP(EXPR_KEEP, $.vee_operator),
-      vee_operator: (_$) => "⋁",
-
-      circle_times: ($) => PREC.CIRCLE_TIMES_REP(EXPR_KEEP, $.circle_times_operator),
-      circle_times_operator: (_$) => "⊗",
-
-      center_dot: ($) => PREC.CENTER_DOT_REP(EXPR_KEEP, $.center_dot_operator),
-      center_dot_operator: (_$) => "·",
-
-      times_ast: ($) => PREC.TIMES_AST_REP(EXPR_KEEP, $.times_ast_operator),
-      times_ast_operator: (_$) => "*",
-
-      times_cross: ($) => PREC.TIMES_AST_REP(EXPR_KEEP, $.times_cross_operator),
-      times_cross_operator: (_$) => "×",
-
-      star: ($) => PREC.STAR_REP(EXPR_KEEP, $.star_operator),
-      star_operator: (_$) => "⋆",
-
-      vertical_tilde: ($) => PREC.VERTICAL_TILDE_REP(EXPR_KEEP, $.vertical_tilde_operator),
-      vertical_tilde_operator: (_$) => "≀",
-
-      coproduct: ($) => PREC.COPRODUCT_REP(EXPR_KEEP, $.coproduct_operator),
-      coproduct_operator: (_$) => "∐",
-
-      circle_plus: ($) => PREC.CIRCLE_PLUS_REP(EXPR_KEEP, $.circle_plus_operator),
-      circle_plus_operator: (_$) => "⊕",
-
-      circle_minus: ($) => PREC.CIRCLE_MINUS(seq0(EXPR_KEEP, $.circle_minus_operator, EXPR_KEEP)),
-      circle_minus_operator: (_$) => "⊖",
-
-      plus: ($) => PREC.PLUS_REP(EXPR_KEEP, $.plus_operator),
-      plus_operator: (_$) => "+",
-
-      minus: ($) => PREC.MINUS_REP(EXPR_KEEP, $.minus_operator),
-      minus_operator: (_$) => PREC.MINUS("-"),
-
-      plus_minus: ($) => PREC.PLUS_MINUS(seq0(EXPR_KEEP, $.plus_minus_operator, EXPR_KEEP)),
-      plus_minus_operator: (_$) => PREC.PLUS_MINUS("±"),
-
-      per: ($) => PREC.PER(seq0(EXPR_KEEP, $.per_operator, EXPR_KEEP)),
-      per_operator: (_$) => "/",
-
-      divide: ($) => PREC.DIVIDE(seq0(EXPR_KEEP, $.divide_operator, EXPR_KEEP)),
-      divide_operator: (_$) => "÷",
-
-      divide_box: ($) => PREC.DIVIDE_BOX(seq0(EXPR_KEEP, $.divide_box_operator, EXPR_KEEP)),
-      divide_box_operator: (_$) => "\\/",
-
-      // https://reference.wolfram.com/language/ref/Map.html
-      map: ($) => PREC.MAP(seq0(EXPR_KEEP, $.map_operator, EXPR_KEEP)),
-      map_operator: (_$) => "/@",
-
-      map_all: ($) => PREC.MAP_ALL(seq0(EXPR_KEEP, $.map_all_operator, EXPR_KEEP)),
-      map_all_operator: (_$) => "//@",
-
-      factorial: ($) => PREC.FACTORIAL(seq0(EXPR_KEEP, $.factorial_operator)),
-      factorial_operator: (_$) => "!",
-
-      factorial2: ($) => PREC.FACTORIAL2(seq0(EXPR_KEEP, $.factorial2_operator)),
-      factorial2_operator: (_$) => "!!",
-
-      derivative: ($) => PREC.DERIVATIVE(seq0(EXPR_KEEP, $.derivative_operator)),
-      derivative_operator: (_$) => prec.right(repeat1("'")),
-
-      sqrt: ($) => PREC.SQRT(seq0(EXPR_KEEP, $.sqrt_operator)),
-      sqrt_operator: (_$) => PREC.SQRT("\\@"),
-
-      any_root: ($) => PREC.ANY_ROOT(seq0($.any_root_operator_left, EXPR_KEEP, $.any_root_operator_right, EXPR_KEEP)),
-      any_root_operator_left: (_$) => PREC.ANY_ROOT("\\@"),
-      any_root_operator_right: (_$) => "\\%",
-
-      power: ($) => PREC.POWER(seq0(EXPR_KEEP, $.power_operator, EXPR_KEEP)),
-      power_operator: (_$) => "^",
-
-      power_subscript: ($) =>
-        PREC.POWER_SUBSCRIPT(
-          seq0(EXPR_KEEP, $.power_subscript_operator_left, EXPR_KEEP, $.power_subscript_operator_right, EXPR_KEEP),
-        ),
-      power_subscript_operator_left: (_$) => "\\^",
-      power_subscript_operator_right: (_$) => "\\%",
-
-      // https://reference.wolfram.com/language/ref/Apply.html
-      apply_atat: ($) => PREC.APPLY_ATAT(seq0(EXPR_KEEP, $.apply_atat_operator, EXPR_KEEP)),
-      apply_atat_operator: (_$) => "@@",
-
-      // https://reference.wolfram.com/language/ref/Apply.html
-      apply_atatat: ($) => PREC.APPLY_ATATAT(seq0(EXPR_KEEP, $.apply_atatat_operator, EXPR_KEEP)),
-      apply_atatat_operator: (_$) => "@@@",
-
-      alternatives: ($) => PREC.ALTERNATIVES_REP(EXPR_KEEP, $.alternatives_operator),
-      alternatives_operator: (_$) => "|",
-
-      string_join: ($) => PREC.STRING_JOIN_REP(EXPR_KEEP, $.string_join_operator),
-      string_join_operator: (_$) => "<>",
-    }),
-
-    list: ($) => seq0($.list_bracket_begin, choice($._expr_repeat, repeat(/\n+/)), $.list_bracket_end),
-    list_bracket_begin: (_$) => "{",
-    list_bracket_end: (_$) => "}",
-
-    apply: ($) =>
-      PREC.APPLY(
-        seq0($._expr_finished, $.apply_bracket_begin, choice($._expr_repeat, repeat(/\n+/)), $.apply_bracket_end),
-      ),
-    apply_bracket_begin: (_$) => "[",
-    apply_bracket_end: (_$) => "]",
-
-    association: ($) =>
-      seq0($.association_bracket_begin, choice($._expr_repeat, repeat(/\n+/)), $.association_bracket_end),
-    association_bracket_begin: (_$) => "<|",
-    association_bracket_end: (_$) => "|>",
-
-    part: ($) =>
-      PREC.PART(
-        seq0($._expr_finished, $.part_bracket_begin, choice($._expr_repeat, repeat(/\n+/)), $.part_bracket_end),
-      ),
-    part_bracket_begin: (_$) => "[[",
-    part_bracket_end: (_$) => "]]",
-
-    // </OPERATORS>
+    ...OPERATORS.rules,
 
     _symbol: ($) => choice($.user_symbol, $.builtin_symbol),
-    user_symbol: ($) => $._lower_identifier,
-    builtin_symbol: ($) => $._upper_identifier,
+    user_symbol: (_$) => token(new RustRegex(`${CONTEXT}${LETTER}${REST}`)),
+    builtin_symbol: (_$) => token(new RustRegex(`${CONTEXT}${UPPER}${REST}`)),
 
-    blank: (_$) => /_(?:[a-zA-Z][a-zA-Z0-9]*)?/,
-    blank_sequence: (_$) => /__(?:[a-zA-Z][a-zA-Z0-9]*)?/,
-    blank_null_sequence: (_$) => /___(?:[a-zA-Z][a-zA-Z0-9]*)?/,
+    blank: (_$) => token(new RustRegex(`_${HEAD}`)),
+    blank_sequence: (_$) => token(new RustRegex(`__${HEAD}`)),
+    blank_null_sequence: (_$) => token(new RustRegex(`___${HEAD}`)),
+
+    slot: (_$) => /#(?:[0-9]+|[A-Za-z$][A-Za-z0-9$]*|"[^"\\\n]*")?/,
+    slot_sequence: (_$) => /##[0-9]*/,
+    out: (_$) => /%(?:%*|[0-9]+)/,
 
     string: ($) =>
-      seq($.string_begin, repeat(choice(/[^"\\\n]/, $.string_char_escape, $.string_char_name_escape)), $.string_end),
-    string_char_escape: (_$) => choice('\\"', "\\\\", "\\n", "\\r", "\\t", "\\t", "\\v"),
-    string_char_name_escape: ($) => seq("\\[", $.string_char_name, "]"),
-    string_char_name: ($) => $._upper_identifier,
+      seq(
+        $.string_begin,
+        repeat(choice($._string_content, $.string_char_escape, $.string_char_name_escape)),
+        $.string_end,
+      ),
+    string_char_escape: (_$) => token.immediate(/\\(\r\n|\[[^A-Za-z"]|[^\[])/),
+    string_char_name_escape: ($) => seq(token.immediate("\\["), $.string_char_name, "]"),
+    string_char_name: (_$) => /[A-Za-z0-9]+/,
     string_begin: (_$) => '"',
     string_end: (_$) => '"',
 
     // https://wltools.github.io/LanguageSpec/Specification/Syntax/Number-representations/
-    // Special character input forms are not supported.
+    // Special character input forms are not supported. ~keep
     number: (_$) =>
       /((([2-9]|[1-2]\d|[3][0-5])\^\^(\w*\.\w+|\w+\.\w*|\w+))|(\d*\.\d+|\d+\.\d*|\d+))((``(\+|-)?(\d*\.\d+|\d+\.\d*|\d+))|(`((\+|-)?(\d*\.\d+|\d+\.\d*|\d+))?))?(\*\^(\+|-)?\d+)?/,
-
-    _lower_identifier: (_$) => /[a-z][a-zA-Z0-9]*/,
-    _upper_identifier: (_$) => /[$A-Z][a-zA-Z0-9]*/,
   },
 });

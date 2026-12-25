@@ -9,8 +9,9 @@
 (source_file
   (list
     (list_bracket_begin)
-    (number)
-    (builtin_symbol)
+    (times_implicit
+      (number)
+      (builtin_symbol))
     (list_bracket_end)))
 
 ==================
@@ -25,11 +26,13 @@
   (list
     (list_bracket_begin)
     (minus
-      (number)
-      (builtin_symbol)
+      (times_implicit
+        (number)
+        (builtin_symbol))
       (minus_operator)
-      (builtin_symbol)
-      (number))
+      (times_implicit
+        (builtin_symbol)
+        (number)))
     (list_bracket_end)))
 
 ==================
@@ -44,9 +47,11 @@
   (list
     (list_bracket_begin)
     (plus
-      (number)
-      (builtin_symbol)
+      (times_implicit
+        (number)
+        (builtin_symbol))
       (plus_operator)
-      (builtin_symbol)
-      (number))
+      (times_implicit
+        (builtin_symbol)
+        (number)))
     (list_bracket_end)))

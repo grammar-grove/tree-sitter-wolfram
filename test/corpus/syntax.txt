@@ -1,0 +1,294 @@
+==================
+Flat operators and implicit times
+==================
+
+a + b + c d
+
+---
+
+(source_file
+  (plus_top
+    (user_symbol)
+    (plus_operator)
+    (user_symbol)
+    (plus_operator)
+    (times_implicit_top
+      (user_symbol)
+      (user_symbol))))
+
+==================
+Semicolon after an assignment
+==================
+
+a = 1; b
+
+---
+
+(source_file
+  (compound_expression_top
+    (set_top
+      (user_symbol)
+      (set_operator)
+      (number))
+    (compound_expression_operator)
+    (user_symbol)))
+
+==================
+Newline ends a top level expression but not a bracketed one
+==================
+
+f[x_] :=
+  g[x,
+    x]
+a
++b
+
+---
+
+(source_file
+  (set_delayed_top
+    (apply
+      (user_symbol)
+      (apply_bracket_begin)
+      (user_symbol)
+      (blank)
+      (apply_bracket_end))
+    (set_delayed_operator)
+    (apply
+      (user_symbol)
+      (apply_bracket_begin)
+      (user_symbol)
+      (user_symbol)
+      (apply_bracket_end)))
+  (user_symbol)
+  (positive_top
+    (positive_operator)
+    (user_symbol)))
+
+==================
+Slots, pure functions and applications
+==================
+
+(# + #2 &)[a] /@ list // f
+
+---
+
+(source_file
+  (apply_to_top
+    (map_top
+      (apply
+        (parenthesis_begin)
+        (function_anonymous
+          (plus
+            (slot)
+            (plus_operator)
+            (slot))
+          (function_anonymous_operator))
+        (parenthesis_end)
+        (apply_bracket_begin)
+        (user_symbol)
+        (apply_bracket_end))
+      (map_operator)
+      (user_symbol))
+    (apply_to_operator)
+    (user_symbol)))
+
+==================
+Logic, comparison and conditions
+==================
+
+f[x_?NumericQ] /; x > 0 && !x === 1 || x =!= 2 := x /. {a -> 1, b :> 2} //. c
+
+---
+
+(source_file
+  (set_delayed_top
+    (condition_top
+      (apply
+        (user_symbol)
+        (apply_bracket_begin)
+        (pattern_test
+          (user_symbol)
+          (blank)
+          (pattern_test_operator)
+          (builtin_symbol))
+        (apply_bracket_end))
+      (condition_operator)
+      (or_top
+        (and_top
+          (greater_ascii_top
+            (user_symbol)
+            (greater_ascii_operator)
+            (number))
+          (and_operator)
+          (not_top
+            (not_operator)
+            (same_q_top
+              (user_symbol)
+              (same_q_operator)
+              (number))))
+        (or_operator)
+        (unsame_q_top
+          (user_symbol)
+          (unsame_q_operator)
+          (number))))
+    (set_delayed_operator)
+    (replace_repeated_top
+      (replace_all_top
+        (user_symbol)
+        (replace_all_operator)
+        (list
+          (list_bracket_begin)
+          (rule_ascii
+            (user_symbol)
+            (rule_ascii_operator)
+            (number))
+          (rule_delayed_ascii
+            (user_symbol)
+            (rule_delayed_ascii_operator)
+            (number))
+          (list_bracket_end)))
+      (replace_repeated_operator)
+      (user_symbol))))
+
+==================
+Patterns, spans and repetition
+==================
+
+f[x : {0..}, y_Integer : 1, z___, w_.] := x[[2 ;; , ;; -1]]
+
+---
+
+(source_file
+  (set_delayed_top
+    (apply
+      (user_symbol)
+      (apply_bracket_begin)
+      (pattern
+        (user_symbol)
+        (pattern_operator)
+        (list
+          (list_bracket_begin)
+          (repeated
+            (number)
+            (repeated_operator))
+          (list_bracket_end)))
+      (pattern
+        (user_symbol)
+        (blank)
+        (pattern_operator)
+        (number))
+      (user_symbol)
+      (blank_null_sequence)
+      (user_symbol)
+      (blank)
+      (apply_bracket_end))
+    (set_delayed_operator)
+    (part
+      (user_symbol)
+      (part_bracket_begin)
+      (span
+        (number)
+        (span_operator))
+      (span
+        (span_operator)
+        (negative
+          (negative_operator)
+          (number)))
+      (part_bracket_end))))
+
+==================
+Contexts, named characters and escapes
+==================
+
+System`Plus[\[Alpha], x \[Element] Reals, "a\
+b\"\[Beta]"]
+
+---
+
+(source_file
+  (apply
+    (builtin_symbol)
+    (apply_bracket_begin)
+    (user_symbol)
+    (element
+      (user_symbol)
+      (element_operator)
+      (builtin_symbol))
+    (string
+      (string_begin)
+      (string_char_escape)
+      (string_char_escape)
+      (string_char_name_escape
+        (string_char_name))
+      (string_end))
+    (apply_bracket_end)))
+
+==================
+Part closes inside an application
+==================
+
+a[b[[c[1]]]]
+
+---
+
+(source_file
+  (apply
+    (user_symbol)
+    (apply_bracket_begin)
+    (part
+      (user_symbol)
+      (part_bracket_begin)
+      (apply
+        (user_symbol)
+        (apply_bracket_begin)
+        (number)
+        (apply_bracket_end))
+      (part_bracket_end))
+    (apply_bracket_end)))
+
+==================
+Shebang, output, get and put
+==================
+#!/usr/bin/env wolframscript
+<< Foo`
+% >> "out.m"
+x //= f
+
+---
+
+(source_file
+  (shebang)
+  (get_top
+    (get_operator)
+    (file_name))
+  (put_top
+    (out)
+    (put_operator)
+    (string
+      (string_begin)
+      (string_end)))
+  (apply_to_set_top
+    (user_symbol)
+    (apply_to_set_operator)
+    (user_symbol)))
+
+==================
+Line continuation
+==================
+
+f[a \
+  [1]]
+
+---
+
+(source_file
+  (apply
+    (user_symbol)
+    (apply_bracket_begin)
+    (apply
+      (user_symbol)
+      (apply_bracket_begin)
+      (number)
+      (apply_bracket_end))
+    (apply_bracket_end)))

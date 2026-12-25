@@ -22,6 +22,19 @@
         (builtin_symbol)
       ] @name)) @definition.function)
 
+; Guarded functions: `f[args] /; test := body`
+(source_file
+  (set_delayed_top
+    .
+    (condition_top
+      .
+      (apply
+        .
+        [
+          (user_symbol)
+          (builtin_symbol)
+        ] @name))) @definition.function)
+
 ; Variables: top-level `x = value` or `x := value`
 (source_file
   (set_top

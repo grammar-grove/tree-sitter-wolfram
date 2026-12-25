@@ -71,7 +71,6 @@ f[
     (compound_expression
       (user_symbol)
       (compound_expression_operator)
-      (compound_expression
-        (user_symbol)
-        (compound_expression_operator)))
+      (user_symbol)
+      (compound_expression_operator))
     (apply_bracket_end)))
